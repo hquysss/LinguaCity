@@ -3,6 +3,7 @@ import { parseVocabCsv } from './learning.js';
 import { createCity } from './city.js';
 import { setupMinigame } from './minigame.js';
 import { setupInteraction } from './interaction.js';
+import { setupWalk } from './walk.js';
 
 const $ = (id) => document.getElementById(id);
 // 3D city behind the menu; null without WebGL, then the menu alone still teaches.
@@ -10,6 +11,8 @@ export const city = createCity($('scene'));
 // Hover glow, click/tap on a building, camera flights. Exported for later tickets (06/08/09).
 export const interaction = city && setupInteraction(city, (id) => openPlace(id));
 const panel = $('panel');
+// Walk mode (toggle, character, follow camera, "Vào" at doors); the open panel pauses it.
+export const walk = city && setupWalk(city, { open: (id) => openPlace(id), isPaused: () => panel.classList.contains('open') });
 let wordsByPlace = {};
 let lastTrigger = null;
 let currentPlaceId = null;
