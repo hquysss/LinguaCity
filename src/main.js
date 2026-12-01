@@ -11,7 +11,8 @@ const $ = (id) => document.getElementById(id);
 export const city = createCity($('scene'));
 if (city) {
   import('./traffic.js').then((m) => m.addTraffic(city)) // ticket 07: buses, cars, people, fountain
-    .then(() => import('./models.js')).then((m) => m.loadModels(city)); // ticket 08: GLBs from public/models/
+    .then(() => import('./models.js')).then((m) => m.loadModels(city)) // ticket 08: GLBs from public/models/
+    .then(() => starMarkers.update()); // star height follows the swapped-in model
 }
 // Hover glow, click/tap on a building, camera flights. Exported for later tickets (06/08/09).
 export const interaction = city && setupInteraction(city, (id) => openPlace(id));
