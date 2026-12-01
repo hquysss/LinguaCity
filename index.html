@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lingua City</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- Full-screen 3D city goes here (ticket 03). -->
+    <div id="scene"></div>
+
+    <nav id="menu" aria-label="Danh sách Địa điểm">
+      <h1>Lingua City</h1>
+      <ul id="place-list"></ul>
+    </nav>
+
+    <div id="csv-errors" role="alert" hidden></div>
+
+    <aside id="panel" role="dialog" aria-labelledby="panel-name" aria-hidden="true">
+      <header>
+        <span id="panel-icon" aria-hidden="true"></span>
+        <div>
+          <h2 id="panel-name"></h2>
+          <p id="panel-topic"></p>
+        </div>
+        <button id="panel-close" type="button" aria-label="Đóng">✕</button>
+      </header>
+      <h3>Từ vựng</h3>
+      <ul id="word-list"></ul>
+    </aside>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
