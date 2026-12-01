@@ -6,6 +6,7 @@ import { setupMinigame } from './minigame.js';
 const $ = (id) => document.getElementById(id);
 // 3D city behind the menu; null without WebGL, then the menu alone still teaches.
 export const city = createCity($('scene'));
+if (city) import('./traffic.js').then((m) => m.addTraffic(city)); // ticket 07: buses, cars, people, fountain
 const panel = $('panel');
 let wordsByPlace = {};
 let lastTrigger = null;
