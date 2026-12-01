@@ -7,7 +7,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { PLACES } from './places.js';
 import * as N from './names.js';
 
-const PROPS = ['bus-school', 'bus-city', 'car', 'person', 'tree', 'fountain'];
+// Cars: car.glb plus optional variants car-2..car-5, handed out to the cars in turn.
+const CARS = ['car', 'car-2', 'car-3', 'car-4', 'car-5'];
+const PROPS = ['bus-school', 'bus-city', ...CARS, 'person', 'tree', 'fountain'];
 
 /** File base names to try: one per Place id, the shared props, and 'player' only when that object exists. */
 export const modelNames = (placeIds, hasPlayer) => [...placeIds, ...PROPS, ...(hasPlayer ? ['player'] : [])];
@@ -126,7 +128,9 @@ export async function loadModels(city) {
     const src = glb[`bus-${g.userData.variant}`];
     if (src) swap(g, src, shadows, TURN[`bus-${g.userData.variant}`]);
   }
-  for (const name of [N.CAR, N.PERSON, N.FOUNTAIN, N.PLAYER]) {
+  const cars = CARS.filter((n) => glb[n]);
+  if (cars.length) targets[N.CAR].forEach((g, i) => { const n = cars[i % cars.length]; swap(g, glb[n], shadows, TURN[n]); });
+  for (const name of [N.PERSON, N.FOUNTAIN, N.PLAYER]) {
     if (glb[name]) for (const g of targets[name]) swap(g, glb[name], shadows, TURN[name]);
   }
   if (glb.tree) plantTrees(scene, glb.tree, shadows, targets.crowns, targets.trunks);

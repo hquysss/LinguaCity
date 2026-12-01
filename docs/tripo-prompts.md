@@ -14,7 +14,8 @@ Lưu ý:
 - **Không có chữ, logo hay mã QR** trên model. Bảng tên do trang tự vẽ và vẫn giữ khi thay model.
 - Không cần đúng kích thước: trang tự thu phóng cho vừa ô đất và chiều cao của khối code cũ, rồi đặt đáy lên mặt đất. Nên giữ tỉ lệ dài/rộng/cao gần với cột "Tỉ lệ" để model không bị co nhỏ.
 - Model quay sai hướng (mặt tiền không nhìn ra phía trước): thêm số lần quay 90° vào `TURN` trong `src/models.js`, ví dụ `TURN = { school: 1 }`.
-- Xe, người, cây: một file dùng chung cho tất cả (ô tô giữ một màu của model, không đổi màu theo từng xe).
+- Xe, người, cây: một file dùng chung cho tất cả. Riêng ô tô có thể thêm `car-2.glb` … `car-5.glb`; các xe lần lượt nhận từng mẫu.
+- Ô tô hiện dùng 5 mẫu của [KayKit City Builder Bits](https://kaylousberg.itch.io/city-builder-bits) (CC0, xem `public/models/KAYKIT-LICENSE.txt`).
 
 ## Phong cách chung
 

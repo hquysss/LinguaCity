@@ -16,7 +16,7 @@ test('fitTransform rejects an empty or flat model (broken file keeps the code bl
 });
 
 test('modelNames lists one file per Place plus the shared props; player only when it exists', () => {
-  const props = ['bus-school', 'bus-city', 'car', 'person', 'tree', 'fountain'];
+  const props = ['bus-school', 'bus-city', 'car', 'car-2', 'car-3', 'car-4', 'car-5', 'person', 'tree', 'fountain'];
   assert.deepEqual(modelNames(['school', 'park'], false), ['school', 'park', ...props]);
   assert.deepEqual(modelNames(['school'], true), ['school', ...props, 'player']);
 });
