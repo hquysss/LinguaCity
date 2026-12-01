@@ -141,3 +141,28 @@ export function recordRound(progress, placeId, result) {
   if (!result.star || progress.stars.includes(placeId)) return progress;
   return { ...progress, stars: [...progress.stars, placeId] };
 }
+
+// --- L.E.A.R.N steps. Learn state is plain data { [placeId]: stepId[] } for Locate/Explore/Apply;
+// Resolve is never stored, it is read from progress so it follows the Star (and reset).
+export const LEARN_STEPS = [
+  { id: 'locate', label: 'Locate' },
+  { id: 'explore', label: 'Explore' },
+  { id: 'apply', label: 'Apply' },
+  { id: 'resolve', label: 'Resolve' },
+];
+
+/** Mark a step done for a Place. Returns new learn state. */
+export function markLearnStep(learn, placeId, step) {
+  const have = learn[placeId] ?? [];
+  if (have.includes(step)) return learn;
+  return { ...learn, [placeId]: [...have, step] };
+}
+
+/** The 4 steps of a Place, in order, with done flags. */
+export function learnSteps(learn, placeId, progress) {
+  const have = learn[placeId] ?? [];
+  return LEARN_STEPS.map((s) => ({
+    ...s,
+    done: s.id === 'resolve' ? progress.stars.includes(placeId) : have.includes(s.id),
+  }));
+}

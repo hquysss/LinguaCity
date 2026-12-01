@@ -47,7 +47,12 @@ function makePlayer() {
   return g;
 }
 
-const box2d = (obj) => { const b = new THREE.Box3().setFromObject(obj); return { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }; };
+// Footprint on the ground; the floating ⭐ (ticket 06, child named 'star') is not a wall.
+const box2d = (obj) => {
+  obj.updateWorldMatrix(true, false);
+  const b = new THREE.Box3();
+  for (const c of obj.isMesh ? [obj] : obj.children) if (c.name !== 'star') b.expandByObject(c);
+  return { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }; };
 
 /**
  * @param city what createCity returned (non-null)
