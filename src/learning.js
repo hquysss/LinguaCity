@@ -76,3 +76,68 @@ export function parseVocabCsv(text) {
   errors.sort((a, b) => a.line - b.line);
   return { places, errors };
 }
+
+// --- Minigame
+export const ROUND_SIZE = 5;
+export const STAR_THRESHOLD = 4;
+const OPTIONS = 4;
+
+function shuffle(arr, rand) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const canFill = (w) => w.example.toLowerCase().includes(w.word.toLowerCase());
+
+function question(type, w, words, rand) {
+  const key = type === 'listen' ? 'meaning' : 'word';
+  const right = w[key];
+  const seen = new Set([right.toLowerCase()]);
+  const wrong = [];
+  for (const o of shuffle(words, rand)) {
+    const v = o[key];
+    if (wrong.length < OPTIONS - 1 && !seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); wrong.push(v); }
+  }
+  const options = shuffle([right, ...wrong], rand);
+  const q = { type, word: w, options, answer: options.indexOf(right) };
+  if (type === 'fill') q.sentence = w.example.replace(new RegExp(escRe(w.word), 'gi'), '____');
+  return q;
+}
+
+/**
+ * Build a Round: ROUND_SIZE questions on distinct Words of one Place.
+ * type 'listen' → options are meanings; type 'fill' → options are Words, `sentence` has the Word blanked.
+ * Only Words whose example contains the Word verbatim get 'fill'; both types are mixed when possible.
+ * @param {{word, ipa, meaning, example}[]} words  @param {() => number} rand
+ * @returns {{type: 'listen'|'fill', word, options: string[], answer: number, sentence?: string}[]}
+ */
+export function makeRound(words, rand = Math.random) {
+  const picked = shuffle(words, rand).slice(0, ROUND_SIZE);
+  // Guarantee one fillable Word in the Round when the Place has any.
+  if (!picked.some(canFill)) {
+    const extra = words.find(canFill);
+    if (extra) picked[0] = extra;
+  }
+  let fills = Math.ceil(picked.filter(canFill).length / 2);
+  return picked.map((w) => question(canFill(w) && fills-- > 0 ? 'fill' : 'listen', w, words, rand));
+}
+
+/** @param {{answer: number}[]} round  @param {number[]} picks  option index chosen per question */
+export function scoreRound(round, picks) {
+  const correct = round.filter((q, i) => picks[i] === q.answer).length;
+  return { correct, star: correct >= STAR_THRESHOLD };
+}
+
+// Progress is plain data: { stars: placeId[] }. Storage I/O lives outside the engine.
+export const resetProgress = () => ({ stars: [] });
+
+/** Add a Star when the Round earned one; a Star is never removed. Returns new progress. */
+export function recordRound(progress, placeId, result) {
+  if (!result.star || progress.stars.includes(placeId)) return progress;
+  return { ...progress, stars: [...progress.stars, placeId] };
+}

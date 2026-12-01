@@ -1,5 +1,6 @@
 import { PLACES } from './places.js';
 import { parseVocabCsv } from './learning.js';
+import { setupMinigame } from './minigame.js';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('panel');
@@ -50,6 +51,7 @@ list.addEventListener('keydown', (e) => {
 });
 
 // --- Learning panel
+const minigame = setupMinigame({ say: (text) => enVoice && speak(text) });
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function openPlace(id, trigger = null) {
@@ -74,6 +76,7 @@ function openPlace(id, trigger = null) {
           <button type="button" class="speak" data-i="${i}" data-what="example" aria-label="Nghe câu ví dụ">🔊</button></p>
       </li>`).join('')
     : '<li class="empty">Địa điểm này chưa có Từ.</li>';
+  minigame.open(id, words);
   panel.classList.add('open');
   panel.setAttribute('aria-hidden', 'false');
   $('panel-close').focus();

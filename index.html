@@ -13,6 +13,10 @@
     <nav id="menu" aria-label="Danh sách Địa điểm">
       <h1>Lingua City</h1>
       <ul id="place-list"></ul>
+      <div class="progress">
+        <span id="star-total"></span>
+        <button id="reset-progress" type="button">Chơi lại từ đầu</button>
+      </div>
     </nav>
 
     <div id="csv-errors" role="alert" hidden></div>
@@ -26,8 +30,14 @@
         </div>
         <button id="panel-close" type="button" aria-label="Đóng">✕</button>
       </header>
-      <h3>Từ vựng</h3>
-      <ul id="word-list"></ul>
+      <div id="panel-tabs" class="tabs" role="tablist">
+        <button id="tab-words" type="button" role="tab" aria-controls="pane-words" aria-selected="true">Từ vựng</button>
+        <button id="tab-game" type="button" role="tab" aria-controls="pane-game" aria-selected="false" tabindex="-1">Minigame</button>
+      </div>
+      <section id="pane-words" role="tabpanel" aria-labelledby="tab-words">
+        <ul id="word-list"></ul>
+      </section>
+      <section id="pane-game" role="tabpanel" aria-labelledby="tab-game" hidden></section>
     </aside>
 
     <script type="module" src="/src/main.js"></script>
