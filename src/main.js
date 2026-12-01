@@ -2,10 +2,13 @@ import { PLACES } from './places.js';
 import { parseVocabCsv } from './learning.js';
 import { createCity } from './city.js';
 import { setupMinigame } from './minigame.js';
+import { setupInteraction } from './interaction.js';
 
 const $ = (id) => document.getElementById(id);
 // 3D city behind the menu; null without WebGL, then the menu alone still teaches.
 export const city = createCity($('scene'));
+// Hover glow, click/tap on a building, camera flights. Exported for later tickets (06/08/09).
+export const interaction = city && setupInteraction(city, (id) => openPlace(id));
 const panel = $('panel');
 let wordsByPlace = {};
 let lastTrigger = null;
@@ -47,7 +50,7 @@ for (const place of PLACES) {
 list.addEventListener('keydown', (e) => {
   const buttons = [...list.querySelectorAll('button')];
   const i = buttons.indexOf(document.activeElement);
-  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 }[e.key]; // left/right for the phone strip
   if (i < 0 || !step) return;
   e.preventDefault();
   buttons[(i + step + buttons.length) % buttons.length].focus();
@@ -57,7 +60,15 @@ list.addEventListener('keydown', (e) => {
 const minigame = setupMinigame({ say: (text) => enVoice && speak(text) });
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-function openPlace(id, trigger = null) {
+// Fly the camera to the building first (when there is a city), then open its panel.
+let flightSeq = 0;
+async function openPlace(id, trigger = null) {
+  const seq = ++flightSeq;
+  await interaction?.flyTo(id);
+  if (seq === flightSeq) showPanel(id, trigger); // not cancelled by Esc or another pick mid-flight
+}
+
+function showPanel(id, trigger) {
   const place = PLACES.find((p) => p.id === id);
   currentPlaceId = id;
   lastTrigger = trigger;
@@ -86,6 +97,8 @@ function openPlace(id, trigger = null) {
 }
 
 function closePanel() {
+  flightSeq++;
+  interaction?.flyBack();
   if (!panel.classList.contains('open')) return;
   panel.classList.remove('open');
   panel.setAttribute('aria-hidden', 'true');

@@ -159,7 +159,17 @@ button.primary {
     box-shadow: 0 -8px 32px rgb(0 0 0 / 0.15);
     transform: translateY(105%);
   }
-  #csv-errors { left: 16px; top: auto; bottom: 16px; }
+  #csv-errors { left: 16px; }
+  /* Menu becomes a short strip at the bottom: Places scroll sideways, the city stays visible above. */
+  #menu {
+    top: auto; bottom: 8px; left: 8px; right: 8px; width: auto;
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 8px;
+  }
+  #menu h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #place-list { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 2px; }
+  #place-list button { width: auto; white-space: nowrap; min-height: 44px; scroll-snap-align: start; }
+  #menu .progress { margin: 0 4px; padding: 0; border: 0; flex-wrap: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
