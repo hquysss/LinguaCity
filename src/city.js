@@ -267,7 +267,9 @@ function buildScenery(root) {
   ];
   for (let x = -W / 2 + 2; x < W / 2 - 1; x += 3.2) spots.push([x, -D / 2 + 1.6]);
   const rnd = (i) => 0.85 + ((i * 37) % 7) / 20;
-  root.add(instanced(CYL, mat('#8a5a3b'), spots.map(([x, z]) => [x, 0.5, z, 0.15, 1, 0.15])));
+  const trunks = instanced(CYL, mat('#8a5a3b'), spots.map(([x, z]) => [x, 0.5, z, 0.15, 1, 0.15]));
+  trunks.name = 'tree-trunks'; // hidden with 'trees' when tree.glb replaces them (ticket 08)
+  root.add(trunks);
   const crowns = instanced(CROWN, mat('#4f9d3a', { flatShading: true }), spots.map(([x, z], i) => [x, 1.6 * rnd(i), z, rnd(i), 1.2 * rnd(i), rnd(i)]));
   crowns.name = 'trees';
   root.add(crowns);

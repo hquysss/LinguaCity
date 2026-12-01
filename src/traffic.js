@@ -151,6 +151,8 @@ export function addTraffic(city) {
       tops.setMatrixAt(i, m.compose(new THREE.Vector3(x, 1.6 * s, z), q, new THREE.Vector3(s, 1.2 * s, s)));
     });
     trunks.castShadow = tops.castShadow = shadows;
+    trunks.name = 'tree-trunks';
+    tops.name = 'trees'; // getObjectByName('trees') still finds the city's crowns first
     scene.add(trunks, tops);
   }
 
