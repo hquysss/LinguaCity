@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PLACES, MAP } from './places.js';
 import * as N from './names.js';
+import { matte } from './materials.js';
 
 /**
  * Move a circle of `radius` at `pos` by `delta` on the ground plane, one axis at a time so it slides
@@ -39,11 +40,11 @@ const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
 function makePlayer() {
   const g = new THREE.Group();
   g.name = N.PLAYER;
-  const m = (c) => new THREE.MeshLambertMaterial({ color: c });
+  const m = (c) => matte(c, { vary: 0.04, bump: 0.2, rough: 0.8 });
   const part = (geo, mat, y, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(0, y, z); o.castShadow = true; g.add(o); };
-  part(new THREE.CylinderGeometry(0.32, 0.38, 0.9, 12), m('#2b7a9e'), 0.75);
-  part(new THREE.SphereGeometry(0.3, 16, 12), m('#f2c9a0'), 1.5);
-  part(new THREE.BoxGeometry(0.5, 0.35, 0.3), m('#e76f6f'), 0.95, -0.3); // backpack: shows which way it faces
+  part(new THREE.CylinderGeometry(0.32, 0.38, 0.9, 12), m('#4f7d93'), 0.75);
+  part(new THREE.SphereGeometry(0.3, 16, 12), m('#e8c6a0'), 1.5);
+  part(new THREE.BoxGeometry(0.5, 0.35, 0.3), m('#b8605a'), 0.95, -0.3); // backpack: shows which way it faces
   for (const x of [-0.15, 0.15]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.35, 8), m('#23303b')); leg.position.set(x, 0.17, 0); g.add(leg); }
   return g;
 }

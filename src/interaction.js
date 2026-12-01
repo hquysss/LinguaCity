@@ -56,6 +56,7 @@ export function setupInteraction(city, onPick) {
         const swapped = list.map((m) => {
           if (ours.has(m) || !m.emissive) return m;
           const c = m.clone();
+          c.onBeforeCompile = m.onBeforeCompile; // keep a GLB's colour grading (materials.js gradeModel)
           c.userData.baseEmissive = m.emissive.clone();
           ours.add(c);
           return c;

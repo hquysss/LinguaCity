@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as N from './names.js';
+import { matte } from './materials.js';
 
 // --- Pure path logic: a closed loop of [x, z] waypoints, walked by distance.
 export function makeLoop(points) {
@@ -89,15 +90,11 @@ const PERSON = parts( // groups: shirt, trousers, skin
   new THREE.IcosahedronGeometry(0.15, 0).translate(0, 1.02, 0),
 );
 
-const mats = new Map();
-const mat = (color, extra) => {
-  const key = color + (extra ? JSON.stringify(extra) : '');
-  if (!mats.has(key)) mats.set(key, new THREE.MeshLambertMaterial({ color, ...extra }));
-  return mats.get(key);
-};
-const GLASS = mat('#cfe9f7'), TYRE = mat('#2b2d31'), WHITE = mat('#fffdf7');
-const SKINS = ['#f1c27d', '#e0ac69', '#c68642', '#ffdbac'];
-const SHIRTS = ['#e63946', '#457b9d', '#f4a261', '#2a9d8f', '#9b5de5', '#ffbe0b', '#ef476f', '#06d6a0'];
+// Model-paint colours: muted, satin for vehicles, matte for people.
+const mat = (color, extra) => matte(color, { vary: 0.04, bump: 0.15, rough: 0.6, ...extra });
+const GLASS = mat('#5d6f77', { rough: 0.2 }), TYRE = mat('#2d2f31', { rough: 0.9 }), WHITE = mat('#ece6d8');
+const SKINS = ['#e3bf94', '#cfa47a', '#a97c55', '#efd2b4'];
+const SHIRTS = ['#b5524b', '#4f6d84', '#c99263', '#4f857a', '#7d6895', '#d0ad5a', '#b87485', '#6e9a7c'];
 
 function agent(name, geo, materials, userData) {
   const g = new THREE.Group();
@@ -124,34 +121,38 @@ export function addTraffic(city) {
   };
   const car = (color) => agent(N.CAR, CAR, [mat(color), GLASS, TYRE], { color });
   const vehicles = [
-    spawn(agent(N.BUS, BUS, [mat('#f6c90e'), GLASS, TYRE, WHITE], { variant: 'school' }), LANES.back, 0, 3),
-    spawn(car('#3a86ff'), LANES.back, LANES.back.length / 2, 4),
-    spawn(agent(N.BUS, BUS, [mat('#2f6fdb'), GLASS, TYRE, WHITE], { variant: 'city' }), LANES.front, 10, 3),
-    spawn(car('#ffffff'), LANES.front, LANES.front.length / 2 + 10, 4.2),
-    spawn(car('#e63946'), LANES.ring, 0, 3),
-    spawn(car('#8ac926'), LANES.ring, LANES.ring.length / 2, 3),
-    spawn(car('#ff9f1c'), LANES.laneW, 0, 2.5),
-    spawn(car('#6a4c93'), LANES.laneE, LANES.laneE.length / 2, 2.5),
+    spawn(agent(N.BUS, BUS, [mat('#d9b44a'), GLASS, TYRE, WHITE], { variant: 'school' }), LANES.back, 0, 3),
+    spawn(car('#5b7fa8'), LANES.back, LANES.back.length / 2, 4),
+    spawn(agent(N.BUS, BUS, [mat('#4f6f9c'), GLASS, TYRE, WHITE], { variant: 'city' }), LANES.front, 10, 3),
+    spawn(car('#e6e1d6'), LANES.front, LANES.front.length / 2 + 10, 4.2),
+    spawn(car('#a9524b'), LANES.ring, 0, 3),
+    spawn(car('#7d9461'), LANES.ring, LANES.ring.length / 2, 3),
+    spawn(car('#c98d4f'), LANES.laneW, 0, 2.5),
+    spawn(car('#6f6283'), LANES.laneE, LANES.laneE.length / 2, 2.5),
   ];
   let n = 0;
   const people = WALKS.flatMap((loop) => [0, 0.5].map((f) => {
     const i = n++;
-    const p = agent(N.PERSON, PERSON, [mat(SHIRTS[i % SHIRTS.length]), mat('#34495e'), mat(SKINS[i % SKINS.length], { flatShading: true })], {});
+    const p = agent(N.PERSON, PERSON, [mat(SHIRTS[i % SHIRTS.length], { rough: 0.9 }), mat('#3e4752', { rough: 0.9 }), mat(SKINS[i % SKINS.length], { rough: 0.8 })], {});
     return spawn(p, loop, loop.length * (f + 0.13 * (i % 3)), 0.7 + 0.1 * (i % 3), true);
   }));
 
   // More trees, reusing the city's crown geometry/material.
   const crowns = scene.getObjectByName(N.TREES);
-  if (crowns) {
-    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8), mat('#8a5a3b'), EXTRA_TREES.length);
+  const cityTrunks = scene.getObjectByName(N.TREE_TRUNKS);
+  if (crowns && cityTrunks) {
+    const trunks = new THREE.InstancedMesh(cityTrunks.geometry, cityTrunks.material, EXTRA_TREES.length);
+    const col = new THREE.Color();
     const tops = new THREE.InstancedMesh(crowns.geometry, crowns.material, EXTRA_TREES.length);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion();
     EXTRA_TREES.forEach(([x, z], i) => {
       const s = 0.85 + ((i * 13) % 5) / 12;
-      trunks.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0.5, z), q, new THREE.Vector3(0.15, 1, 0.15)));
-      tops.setMatrixAt(i, m.compose(new THREE.Vector3(x, 1.6 * s, z), q, new THREE.Vector3(s, 1.2 * s, s)));
+      trunks.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0.65 * s, z), q, new THREE.Vector3(0.14, 1.3 * s, 0.14)));
+      tops.setMatrixAt(i, m.compose(new THREE.Vector3(x, 1.75 * s, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 2.3), new THREE.Vector3(s, 1.05 * s, s)));
+      q.identity();
+      if (crowns.instanceColor) tops.setColorAt(i, crowns.getColorAt((i * 5) % crowns.count, col));
     });
-    trunks.castShadow = tops.castShadow = shadows;
+    trunks.castShadow = tops.castShadow = trunks.receiveShadow = tops.receiveShadow = shadows;
     trunks.name = N.TREE_TRUNKS;
     tops.name = N.TREES; // getObjectByName(TREES) still finds the city's crowns first
     scene.add(trunks, tops);
@@ -161,8 +162,9 @@ export function addTraffic(city) {
   const fountain = scene.getObjectByName(N.FOUNTAIN);
   const spray = fountain?.children.find((c) => c.material?.transparent);
   const DROPS = 24;
-  const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), mat('#a8dcf2', { transparent: true, opacity: 0.85 }), DROPS);
+  const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshStandardMaterial({ color: '#dcebee', roughness: 0.15, transparent: true, opacity: 0.7 }), DROPS);
   drops.frustumCulled = false; // matrices change every frame
+  drops.userData.keep = true; // survives a fountain GLB swap (models.js)
   fountain?.add(drops);
   const dm = new THREE.Matrix4();
 

@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { PLACES } from './places.js';
 import * as N from './names.js';
+import { gradeModel } from './materials.js';
 
 // Cars: car.glb plus optional variants car-2..car-5, handed out to the cars in turn.
 const CARS = ['car', 'car-2', 'car-3', 'car-4', 'car-5'];
@@ -31,8 +32,8 @@ export function fitTransform(box, { w, h, d }) {
 // Calibration knob: quarter turns around y for a GLB whose front does not face +z, e.g. { school: 1 }.
 export const TURN = { school: 1 };
 
-// Children that survive a swap: the canvas name sign, ticket 06's star marker, fountain droplets.
-const keep = (c) => c.name === N.SIGN || c.name === N.STAR || c.isInstancedMesh;
+// Children that survive a swap: the canvas name sign, ticket 06's star marker, fountain droplets (userData.keep).
+const keep = (c) => c.name === N.SIGN || c.name === N.STAR || c.userData.keep;
 
 async function load(name) {
   const url = `${import.meta.env.BASE_URL}models/${name}.glb`;
@@ -74,14 +75,21 @@ function fitted(src, box, turn = 0) {
   return wrap;
 }
 
-const shade = (obj, on) => obj.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = on; });
+// Shadows plus the model-wide matte look: no metal, high roughness (satin for vehicles).
+function shade(obj, on, minRough = 0.75) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = on;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.isMeshStandardMaterial) gradeModel(m, minRough);
+  });
+}
 
-function swap(group, src, shadows, turn) {
+function swap(group, src, shadows, turn, minRough) {
   const old = group.children.filter((c) => !keep(c));
   if (!old.length) return;
   const m = fitted(src, localBox(group, old), turn);
   if (!m) return;
-  shade(m, shadows);
+  shade(m, shadows, minRough);
   group.remove(...old);
   group.add(m);
 }
@@ -126,10 +134,10 @@ export async function loadModels(city) {
   for (const [id, g] of buildings) if (glb[id]) swap(g, glb[id], shadows, TURN[id]);
   for (const g of targets.buses) {
     const src = glb[`bus-${g.userData.variant}`];
-    if (src) swap(g, src, shadows, TURN[`bus-${g.userData.variant}`]);
+    if (src) swap(g, src, shadows, TURN[`bus-${g.userData.variant}`], 0.5);
   }
   const cars = CARS.filter((n) => glb[n]);
-  if (cars.length) targets[N.CAR].forEach((g, i) => { const n = cars[i % cars.length]; swap(g, glb[n], shadows, TURN[n]); });
+  if (cars.length) targets[N.CAR].forEach((g, i) => { const n = cars[i % cars.length]; swap(g, glb[n], shadows, TURN[n], 0.5); });
   for (const name of [N.PERSON, N.FOUNTAIN, N.PLAYER]) {
     if (glb[name]) for (const g of targets[name]) swap(g, glb[name], shadows, TURN[name]);
   }

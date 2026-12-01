@@ -17,6 +17,15 @@ if (city) {
     .then(() => starMarkers.update()) // star height follows the swapped-in model
     .catch((err) => console.error('Xe cộ / model GLB không tải được, thành phố vẫn dùng được:', err));
 }
+// Graphics quality (city.js QUALITY): saved per browser, applied on reload.
+const qualitySelect = $('quality');
+if (city) {
+  qualitySelect.value = city.quality;
+  qualitySelect.addEventListener('change', () => {
+    try { localStorage.setItem('lc-quality', qualitySelect.value); } catch { /* storage blocked */ }
+    location.reload();
+  });
+} else qualitySelect.closest('label').hidden = true;
 // Hover glow, click/tap on a building, camera flights.
 export const interaction = city && setupInteraction(city, (id) => openPlace(id));
 // ⭐ over starred buildings; call starMarkers.update() after swapping a building's model (ticket 08).

@@ -111,6 +111,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-radius: 8px; padding: 6px 10px; min-height: 36px; font-size: 0.85rem; color: var(--muted);
 }
 #reset-progress:hover { background: #f1ece0; }
+#menu .quality { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 4px 2px; font-size: 0.85rem; color: var(--muted); }
+#quality { border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; min-height: 32px; background: transparent; color: inherit; font: inherit; }
 
 /* Panel tabs */
 .tabs { display: flex; gap: 4px; margin: 14px 0 4px; border-bottom: 1px solid var(--line); }
@@ -189,6 +191,7 @@ button.primary {
   #place-list { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 2px; }
   #place-list button { width: auto; white-space: nowrap; min-height: 44px; scroll-snap-align: start; }
   #menu .progress { margin: 0 4px; padding: 0; border: 0; flex-wrap: nowrap; }
+  #menu .quality { display: none; }
 }
 
 /* Walk mode (src/walk.js) */
