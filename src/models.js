@@ -3,6 +3,7 @@
 // the ground). Missing or broken files keep the code block. Names: see modelNames / docs/tripo-prompts.md.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { PLACES } from './places.js';
 import * as N from './names.js';
 
@@ -26,7 +27,7 @@ export function fitTransform(box, { w, h, d }) {
 }
 
 // Calibration knob: quarter turns around y for a GLB whose front does not face +z, e.g. { school: 1 }.
-export const TURN = {};
+export const TURN = { school: 1 };
 
 // Children that survive a swap: the canvas name sign, ticket 06's star marker, fountain droplets.
 const keep = (c) => c.name === N.SIGN || c.name === N.STAR || c.isInstancedMesh;
@@ -36,7 +37,8 @@ async function load(name) {
   try {
     const res = await fetch(url);
     if (!res.ok || res.headers.get('content-type')?.includes('text/html')) return null; // not there
-    return (await new GLTFLoader().parseAsync(await res.arrayBuffer(), '')).scene;
+    // Tripo exports use EXT_meshopt_compression.
+    return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await res.arrayBuffer(), '')).scene;
   } catch (err) {
     console.info(`${url} không dùng được, giữ khối code:`, err.message);
     return null;
