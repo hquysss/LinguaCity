@@ -80,6 +80,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
   width: 40px; height: 40px; border-radius: 50%;
 }
 
+/* L.E.A.R.N bar: under the title in the sticky header; done = filled + ✓ (not color alone) */
+#panel header { flex-wrap: wrap; }
+.learn {
+  flex-basis: 100%; list-style: none; margin: 4px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+}
+.learn li {
+  text-align: center; font-size: 0.85rem; font-weight: 600; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 2px;
+}
+.learn li.done {
+  color: var(--ink); border-color: var(--place-color);
+  background: color-mix(in srgb, var(--place-color) 22%, transparent);
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* Menu: Stars and reset */
 #place-list button.has-star::after { content: ' ⭐'; }
 #menu .progress {
