@@ -95,16 +95,9 @@ export function matte(color, { vary = 0.07, bump = 0.5, scale = 2.5, pattern = '
   return cache.get(key);
 }
 
-/** Muted version of a UI colour for model paint: less saturated, lighter, a touch warmer. */
-export function muted(hex, { sat = 0.42, light = 0.66 } = {}) {
-  const c = new THREE.Color(hex);
-  const hsl = c.getHSL({});
-  c.setHSL(hsl.h, hsl.s * sat, light + (hsl.l - 0.6) * 0.35);
-  return `#${c.getHexString()}`;
-}
-
 /**
- * Bring an imported (GLB) material into the model look: matte, no metal, gently desaturated and warmed.
+ * Bring an imported (GLB) material into the model look: matte, no metal, colours kept (tiny
+ * desaturation), over-bright greens toned down to sit with the city's foliage.
  * Kept as a plain-function onBeforeCompile so material clones (hover glow) can carry it over.
  */
 export function gradeModel(m, minRough = 0.75) {
@@ -116,15 +109,18 @@ export function gradeModel(m, minRough = 0.75) {
 }
 function gradeShader(shader) {
   shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', /* glsl */ `#include <map_fragment>
-    diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, 0.5) * vec3(1.03, 1.0, 0.95);`);
+    float lcLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+    diffuseColor.rgb = mix(vec3(lcLuma), diffuseColor.rgb, 0.9);
+    float lcGreen = diffuseColor.g - max(diffuseColor.r, diffuseColor.b);
+    diffuseColor.rgb *= 1.0 - 0.36 * smoothstep(0.12, 0.52, lcGreen);`);
 }
 
-// --- Water: glossy resin with animated ripples; reflections come from the scene environment.
+// --- Water: turquoise resin with animated ripples; reflections come from the scene environment.
 const WATER_TIME = { value: 0 };
 let water;
 export function waterMaterial() {
   if (water) return water;
-  water = new THREE.MeshStandardMaterial({ color: '#41707a', roughness: 0.06, metalness: 0, envMapIntensity: 1.4 });
+  water = new THREE.MeshStandardMaterial({ color: '#23bdbf', roughness: 0.12, metalness: 0 });
   water.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = WATER_TIME;
     shader.vertexShader = shader.vertexShader

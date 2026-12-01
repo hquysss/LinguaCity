@@ -65,11 +65,10 @@ const PERSON = parts( // groups: shirt, trousers, skin
   new THREE.IcosahedronGeometry(0.15, 0).translate(0, 1.02, 0),
 );
 
-// Model-paint colours: muted, satin for vehicles, matte for people.
-const mat = (color, extra) => matte(color, { vary: 0.04, bump: 0.15, rough: 0.6, ...extra });
-const GLASS = mat('#5d6f77', { rough: 0.2 }), TYRE = mat('#2d2f31', { rough: 0.9 }), WHITE = mat('#ece6d8');
+const mat = (color, extra) => matte(color, { vary: 0.04, bump: 0.15, rough: 0.8, ...extra });
+const GLASS = mat('#5d6f77', { rough: 0.45 }), TYRE = mat('#2d2f31', { rough: 0.9 }), WHITE = mat('#faf6ed');
 const SKINS = ['#e3bf94', '#cfa47a', '#a97c55', '#efd2b4'];
-const SHIRTS = ['#b5524b', '#4f6d84', '#c99263', '#4f857a', '#7d6895', '#d0ad5a', '#b87485', '#6e9a7c'];
+const SHIRTS = ['#d45248', '#447dba', '#dd8748', '#3b9386', '#855eaa', '#e4b83f', '#ce6885', '#5d9c65'];
 
 function agent(name, geo, materials, userData) {
   const g = new THREE.Group();
@@ -98,13 +97,13 @@ export function addTraffic(city) {
   // Same speed per lane, evenly spaced, so nobody catches up.
   const { inner, outer } = LANES;
   const vehicles = [
-    spawn(agent(N.BUS, BUS, [mat('#d9b44a'), GLASS, TYRE, WHITE], { variant: 'school' }), outer, 0, 3),
-    spawn(car('#5b7fa8'), outer, outer.length / 4, 3),
-    spawn(agent(N.BUS, BUS, [mat('#4f6f9c'), GLASS, TYRE, WHITE], { variant: 'city' }), outer, outer.length / 2, 3),
-    spawn(car('#e6e1d6'), outer, (outer.length * 3) / 4, 3),
-    spawn(car('#a9524b'), inner, 0, 2.4),
-    spawn(car('#7d9461'), inner, inner.length / 3, 2.4),
-    spawn(car('#c98d4f'), inner, (inner.length * 2) / 3, 2.4),
+    spawn(agent(N.BUS, BUS, [mat('#ecb52f'), GLASS, TYRE, WHITE], { variant: 'school' }), outer, 0, 3),
+    spawn(car('#4386bc'), outer, outer.length / 4, 3),
+    spawn(agent(N.BUS, BUS, [mat('#386fb2'), GLASS, TYRE, WHITE], { variant: 'city' }), outer, outer.length / 2, 3),
+    spawn(car('#f7f2e7'), outer, (outer.length * 3) / 4, 3),
+    spawn(car('#c54c43'), inner, 0, 2.4),
+    spawn(car('#6a9e4a'), inner, inner.length / 3, 2.4),
+    spawn(car('#de8a3b'), inner, (inner.length * 2) / 3, 2.4),
   ];
   let n = 0;
   const people = WALKS.flatMap((loop) => [0, 0.5].map((f) => {

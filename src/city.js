@@ -12,18 +12,18 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { PLACES, MAP, RING } from './places.js';
 import * as N from './names.js';
-import { matte, muted, MatteMaterial, waterMaterial, tickWater } from './materials.js';
+import { matte, MatteMaterial, waterMaterial, tickWater } from './materials.js';
 import { prefersReducedMotion } from './dom.js';
 
 // Per-Place block shape. w/d/h = width, depth, height of the main body; it faces +z (the default camera).
 // wallColor overrides the Place colour on the walls; roofColor: tiles of a gable roof.
 // clock/cross/book/cup: the little sign that says what the building is.
 const STYLE = {
-  school: { w: 7.5, d: 5, h: 5.2, roof: 'gable', roofColor: '#b0503d', clock: true },
-  hospital: { w: 6.5, d: 5, h: 6, roof: 'flat', wallColor: '#e3edf3', cross: true },
-  supermarket: { w: 7.5, d: 5, h: 4, roof: 'flat', wallColor: '#efe4c8', awning: true },
-  library: { w: 6.5, d: 5, h: 4.5, roof: 'gable', wallColor: '#efe4c8', roofColor: '#56779f', book: true },
-  cafe: { w: 5.5, d: 4.5, h: 3.8, roof: 'gable', roofColor: '#7a5038', awning: true, cup: true },
+  school: { w: 7.5, d: 5, h: 5.2, roof: 'gable', roofColor: '#c04c35', clock: true },
+  hospital: { w: 6.5, d: 5, h: 6, roof: 'flat', wallColor: '#ecf3f7', cross: true },
+  supermarket: { w: 7.5, d: 5, h: 4, roof: 'flat', wallColor: '#fff2d8', awning: true },
+  library: { w: 6.5, d: 5, h: 4.5, roof: 'gable', wallColor: '#fff2d8', roofColor: '#3264ad', book: true },
+  cafe: { w: 5.5, d: 4.5, h: 3.8, roof: 'gable', wallColor: '#edb95c', roofColor: '#a25133', awning: true, cup: true },
 };
 const PLOT = 0.15; // buildings stand on raised pavement plots this high
 const PARK_R = RING.r0; // Green Park: the round island inside the ring road
@@ -31,9 +31,9 @@ const FOUNTAIN_Z = -1; // fountain towards the back of the island, sign and gate
 
 // --- Palette: soft, paint-like model colours
 const C = {
-  trim: '#ece6d8', stone: '#cbc2b1', wood: '#6e4d36', glass: '#55686f', roofTile: '#a8634a',
-  flatRoof: '#a9a59c', grass: '#93a57a', lawn: '#8ba270', pave: '#d6cebe', curb: '#e2ddd1',
-  asphalt: '#5c5e61', paint: '#e4dfd1', iron: '#3e4441', plinth: '#5e4330', trunk: '#69503d',
+  trim: '#fcf6e9', stone: '#c3c7c8', wood: '#6e4d36', glass: '#55686f', roofTile: '#bf5139',
+  flatRoof: '#929ca3', grass: '#68a741', lawn: '#77b748', pave: '#d3d6d4', curb: '#e7e8e5',
+  asphalt: '#454b54', paint: '#ffffff', iron: '#3e4441', plinth: '#654430', trunk: '#745035',
 };
 
 // --- Graphics quality: low (no shadows/AO), medium, high. Saved per browser; ?quality= overrides.
@@ -146,9 +146,9 @@ function signMaterial(place) {
     const g = c.getContext('2d');
     PLACES.forEach((p, i) => {
       const y = i * rowH;
-      g.fillStyle = muted(p.color, { sat: 0.55, light: 0.5 });
+      g.fillStyle = p.color;
       g.beginPath(); g.roundRect(0, y, 512, rowH, 20); g.fill();
-      g.fillStyle = '#f3eee3';
+      g.fillStyle = '#fffbf1';
       g.beginPath(); g.roundRect(9, y + 9, 494, rowH - 18, 14); g.fill();
       g.fillStyle = '#2e3236';
       g.textAlign = 'center';
@@ -230,11 +230,11 @@ function buildPlace(place) {
   const s = STYLE[place.id];
   const g = placeGroup(place, PLOT);
 
-  const body = matte(s.wallColor ? muted(s.wallColor, { sat: 0.7, light: 0.8 }) : muted(place.color, { sat: 0.62 }), { vary: 0.05, bump: 0.3, scale: 4 });
+  const body = matte(s.wallColor ?? place.color, { vary: 0.05, bump: 0.3, scale: 4 });
   const trim = matte(C.trim, { vary: 0.03, bump: 0.2 });
   const stone = matte(C.stone, { vary: 0.08, bump: 0.7, scale: 5 });
   const wood = matte(C.wood, { pattern: 'planks', vary: 0.1 });
-  const glass = matte(C.glass, { rough: 0.25, vary: 0.02, bump: 0 });
+  const glass = matte(C.glass, { rough: 0.45, vary: 0.02, bump: 0 });
   const front = s.d / 2;
 
   // Body on a stone base course, corner pilasters, cornice and string courses between floors.
@@ -281,7 +281,7 @@ function buildPlace(place) {
     const a = new THREE.Group();
     a.position.set(0, Math.min(s.h - 1.3, 2.55), front + 0.05);
     a.rotation.x = 0.42;
-    const cloth = awningMaterial(muted(place.color, { sat: 0.75, light: 0.55 }));
+    const cloth = awningMaterial(place.color);
     mesh(BOX, [trim, trim, cloth, trim, trim, trim], [0, 0, 0.62], [s.w * 0.9, 0.04, 1.25], a);
     const valance = mesh(BOX, [trim, trim, trim, trim, cloth, trim], [0, -0.12, 1.24], [s.w * 0.9, 0.24, 0.03], a);
     valance.rotation.x = -0.42;
@@ -362,10 +362,10 @@ function buildPark(place) {
   f.position.set(0, TOP, FOUNTAIN_Z);
   const blue = matte('#a9cfe2', { vary: 0.05, bump: 0.3, scale: 5 });
   const water = waterMaterial();
-  mesh(CYL, blue, [0, 0.2, 0], [1.45, 0.4, 1.45], f);
+  mesh(CYL, [blue, water, blue], [0, 0.2, 0], [1.45, 0.4, 1.45], f);
   mesh(CYL, water, [0, 0.37, 0], [1.3, 0.02, 1.3], f);
   mesh(CYL, blue, [0, 0.75, 0], [0.22, 1.0, 0.22], f);
-  mesh(new THREE.CylinderGeometry(0.75, 0.35, 0.3, 24), blue, [0, 1.3, 0], undefined, f);
+  mesh(new THREE.CylinderGeometry(0.75, 0.35, 0.3, 24), [blue, water, blue], [0, 1.3, 0], undefined, f);
   mesh(CYL, water, [0, 1.44, 0], [0.65, 0.02, 0.65], f);
   mesh(CYL, blue, [0, 1.65, 0], [0.1, 0.45, 0.1], f);
   mesh(CONE8, new THREE.MeshStandardMaterial({ color: '#dcebee', roughness: 0.15, transparent: true, opacity: 0.55, depthWrite: false }), [0, 2.05, 0], [0.3, 0.6, 0.3], f);
@@ -512,7 +512,7 @@ function buildScenery(root) {
   mesh(CYL, iron, [tx, PLOT + 0.35, tz], [0.04, 0.7, 0.04], root);
   mesh(CYL, cream, [tx, PLOT + 0.72, tz], [0.42, 0.04, 0.42], root);
   mesh(CYL, iron, [tx, PLOT + 1.2, tz], [0.03, 1.0, 0.03], root);
-  mesh(CONE8, awningMaterial(muted(cafe.color, { sat: 0.75, light: 0.55 })), [tx, PLOT + 1.85, tz], [0.95, 0.35, 0.95], root);
+  mesh(CONE8, awningMaterial(cafe.color), [tx, PLOT + 1.85, tz], [0.95, 0.35, 0.95], root);
   for (const side of [-1, 1]) {
     const cx = tx + side * 0.7;
     mesh(rbox(0.4, 0.05, 0.4, 0.02), wood, [cx, PLOT + 0.45, tz], undefined, root);
@@ -566,9 +566,9 @@ function buildScenery(root) {
 }
 const SKY_BACK = ['#b9c6d2', '#c3ccd4', '#aebccb', '#c8d0d8'];
 const SKY_FRONT = ['#7f98b2', '#8e9aa6', '#6f8aa6', '#9aa7b3', '#86a0b8'];
-const GREENS = ['#6d8a52', '#7a9559', '#5f7b4b', '#86a063', '#71864f'];
-const BUSH_GREENS = ['#5d7748', '#68804f', '#557043'];
-const FLOWERS = ['#d6a2a4', '#ece3cf', '#c7a3c2', '#dfc27e', '#e9b9a0'];
+const GREENS = ['#438f3a', '#559b3b', '#34783c', '#70a847', '#4b8536'];
+const BUSH_GREENS = ['#387e39', '#4a9140', '#2e703c'];
+const FLOWERS = ['#e76e85', '#fff0d2', '#af70c1', '#efb83f', '#f49363'];
 const FOLIAGE = () => matte('#ffffff', { vary: 0.16, bump: 1.4, scale: 4, rough: 0.92 });
 
 // Smallest distance along `dir` from `target` at which every corner is on screen (with a small margin),
@@ -602,8 +602,8 @@ export function createCity(container) {
   const quality = pickQuality();
   const Q = QUALITY[quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio));
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = Q.shadows > 0;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   container.append(renderer.domElement);
@@ -613,20 +613,20 @@ export function createCity(container) {
   bg.width = 2; bg.height = 256;
   const bgc = bg.getContext('2d');
   const grad = bgc.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#efece6');
-  grad.addColorStop(1, '#cfc7b9');
+  grad.addColorStop(0, '#a9d7f6');
+  grad.addColorStop(1, '#e2f3fc');
   bgc.fillStyle = grad;
   bgc.fillRect(0, 0, 2, 256);
   scene.background = new THREE.CanvasTexture(bg);
   scene.background.colorSpace = THREE.SRGBColorSpace;
 
-  // Gallery lighting: soft studio environment, a sky/ground fill and a low warm sun for long soft shadows.
+  // Daylight: a light studio fill, a sky/ground hemisphere and a warm sun for clear, soft shadows.
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.32;
+  scene.environmentIntensity = 0.22;
   pmrem.dispose();
-  scene.add(new THREE.HemisphereLight('#eef2f5', '#8f846f', 0.45));
-  const sun = new THREE.DirectionalLight('#ffd8a8', 3.3);
+  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', 0.32));
+  const sun = new THREE.DirectionalLight('#fff1dc', 3.3);
   sun.position.set(24, 28, 16);
   if (Q.shadows) {
     sun.castShadow = true;

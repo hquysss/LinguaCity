@@ -75,21 +75,21 @@ function fitted(src, box, turn = 0) {
   return wrap;
 }
 
-// Shadows plus the model-wide matte look: no metal, high roughness (satin for vehicles).
-function shade(obj, on, minRough = 0.75) {
+// Shadows plus the model-wide matte look (materials.js gradeModel): no metal, high roughness.
+function shade(obj, on) {
   obj.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = on;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.isMeshStandardMaterial) gradeModel(m, minRough);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.isMeshStandardMaterial) gradeModel(m);
   });
 }
 
-function swap(group, src, shadows, turn, minRough) {
+function swap(group, src, shadows, turn) {
   const old = group.children.filter((c) => !keep(c));
   if (!old.length) return;
   const m = fitted(src, localBox(group, old), turn);
   if (!m) return;
-  shade(m, shadows, minRough);
+  shade(m, shadows);
   group.remove(...old);
   group.add(m);
 }
@@ -134,10 +134,10 @@ export async function loadModels(city) {
   for (const [id, g] of buildings) if (glb[id]) swap(g, glb[id], shadows, TURN[id]);
   for (const g of targets.buses) {
     const src = glb[`bus-${g.userData.variant}`];
-    if (src) swap(g, src, shadows, TURN[`bus-${g.userData.variant}`], 0.5);
+    if (src) swap(g, src, shadows, TURN[`bus-${g.userData.variant}`]);
   }
   const cars = CARS.filter((n) => glb[n]);
-  if (cars.length) targets[N.CAR].forEach((g, i) => { const n = cars[i % cars.length]; swap(g, glb[n], shadows, TURN[n], 0.5); });
+  if (cars.length) targets[N.CAR].forEach((g, i) => { const n = cars[i % cars.length]; swap(g, glb[n], shadows, TURN[n]); });
   for (const name of [N.PERSON, N.FOUNTAIN, N.PLAYER]) {
     if (glb[name]) for (const g of targets[name]) swap(g, glb[name], shadows, TURN[name]);
   }
