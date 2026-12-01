@@ -217,7 +217,7 @@ function buildScenery(root) {
 
   // Park: lawn, pond and arched bridge
   slab(mat('#7cc35a'), 1.25, 13.5, 13.5, 10, 0.02, root);
-  mesh(CYL, water, [POND.x, 0.04, POND.z], [POND.rx, 0.04, POND.rz], root);
+  mesh(CYL, water, [POND.x, 0.04, POND.z], [POND.rx, 0.04, POND.rz], root).name = 'pond';
   const bridge = new THREE.Group();
   bridge.name = 'bridge';
   const plank = mat('#a0673a');

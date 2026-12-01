@@ -3,6 +3,7 @@ import { parseVocabCsv } from './learning.js';
 import { createCity } from './city.js';
 import { setupMinigame } from './minigame.js';
 import { setupInteraction } from './interaction.js';
+import { setupWalk } from './walk.js';
 import { setupStarMarkers } from './stars3d.js';
 import { setupLearnBar } from './learnbar.js';
 
@@ -19,6 +20,8 @@ export const interaction = city && setupInteraction(city, (id) => openPlace(id))
 // ⭐ over starred buildings; call starMarkers.update() after swapping a building's model (ticket 08).
 export const starMarkers = city && setupStarMarkers(city);
 const panel = $('panel');
+// Walk mode (toggle, character, follow camera, "Vào" at doors); the open panel pauses it.
+export const walk = city && setupWalk(city, { open: (id) => openPlace(id), isPaused: () => panel.classList.contains('open') });
 let wordsByPlace = {};
 let lastTrigger = null;
 let currentPlaceId = null;

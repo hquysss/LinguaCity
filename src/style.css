@@ -188,6 +188,31 @@ button.primary {
   #menu .progress { margin: 0 4px; padding: 0; border: 0; flex-wrap: nowrap; }
 }
 
+/* Walk mode (src/walk.js) */
+#walk-toggle, #walk-enter {
+  position: fixed; z-index: 4;
+  border: 0; border-radius: 999px; min-height: 44px; padding: 10px 18px;
+  font-weight: 600; box-shadow: 0 6px 24px rgb(0 0 0 / 0.12);
+}
+#walk-toggle { top: 16px; right: 16px; background: var(--surface); }
+#walk-toggle[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#walk-toggle:disabled { opacity: 0.5; cursor: default; }
+#walk-enter { bottom: 32px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; }
+#walk-enter[hidden], #joystick[hidden] { display: none; }
+#joystick {
+  position: fixed; z-index: 4; left: 50%; bottom: 140px; margin-left: -60px;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: rgb(255 253 247 / 0.45); border: 2px solid rgb(255 253 247 / 0.9);
+  touch-action: none; display: grid; place-items: center;
+}
+#joystick span { width: 52px; height: 52px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); pointer-events: none; }
+
+@media (max-width: 700px) {
+  #walk-toggle { top: 12px; right: 12px; }
+  #walk-enter { bottom: 150px; left: auto; right: 16px; transform: none; }
+  #joystick { left: 24px; margin-left: 0; bottom: 124px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #panel { transition: none; }
 }
