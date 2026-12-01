@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress } from './learning.js';
+import { parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
 import { PLACES } from './places.js';
 
 const HEADER = 'dia_diem,tu,phien_am,nghia,cau_vi_du';
@@ -137,4 +137,26 @@ test('recordRound does not mutate the old progress', () => {
   const before = resetProgress();
   recordRound(before, 'cafe', { correct: 5, star: true });
   assert.deepEqual(before.stars, []);
+});
+
+// --- L.E.A.R.N
+const done = (steps) => steps.filter((s) => s.done).map((s) => s.id);
+
+test('L.E.A.R.N: opening a Place completes Locate only, for that Place', () => {
+  const learn = markLearnStep({}, 'cafe', 'locate');
+  assert.deepEqual(learnSteps(learn, 'cafe', resetProgress()).map((s) => s.id), ['locate', 'explore', 'apply', 'resolve']);
+  assert.deepEqual(done(learnSteps(learn, 'cafe', resetProgress())), ['locate']);
+  assert.deepEqual(done(learnSteps(learn, 'school', resetProgress())), []);
+});
+
+test('L.E.A.R.N: Explore and Apply add up; Resolve follows the Star and goes on reset', () => {
+  let learn = markLearnStep({}, 'cafe', 'locate');
+  learn = markLearnStep(learn, 'cafe', 'apply');
+  learn = markLearnStep(learn, 'cafe', 'explore');
+  learn = markLearnStep(learn, 'cafe', 'explore');
+  assert.deepEqual(done(learnSteps(learn, 'cafe', resetProgress())), ['locate', 'explore', 'apply']);
+  const starred = recordRound(resetProgress(), 'cafe', { correct: 4, star: true });
+  assert.deepEqual(done(learnSteps({}, 'cafe', starred)), ['resolve']); // Star from an earlier visit
+  assert.deepEqual(done(learnSteps(learn, 'cafe', starred)), ['locate', 'explore', 'apply', 'resolve']);
+  assert.deepEqual(done(learnSteps(learn, 'cafe', resetProgress())), ['locate', 'explore', 'apply']);
 });

@@ -3,6 +3,8 @@ import { parseVocabCsv } from './learning.js';
 import { createCity } from './city.js';
 import { setupMinigame } from './minigame.js';
 import { setupInteraction } from './interaction.js';
+import { setupStarMarkers } from './stars3d.js';
+import { setupLearnBar } from './learnbar.js';
 
 const $ = (id) => document.getElementById(id);
 // 3D city behind the menu; null without WebGL, then the menu alone still teaches.
@@ -13,6 +15,8 @@ if (city) {
 }
 // Hover glow, click/tap on a building, camera flights. Exported for later tickets (06/08/09).
 export const interaction = city && setupInteraction(city, (id) => openPlace(id));
+// ⭐ over starred buildings; call starMarkers.update() after swapping a building's model (ticket 08).
+export const starMarkers = city && setupStarMarkers(city);
 const panel = $('panel');
 let wordsByPlace = {};
 let lastTrigger = null;
@@ -62,6 +66,7 @@ list.addEventListener('keydown', (e) => {
 
 // --- Learning panel
 const minigame = setupMinigame({ say: (text) => enVoice && speak(text) });
+const learnBar = setupLearnBar();
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // Fly the camera to the building first (when there is a city), then open its panel.
@@ -96,6 +101,7 @@ function showPanel(id, trigger) {
     : '<li class="empty">Địa điểm này chưa có Từ.</li>';
   minigame.open(id, words);
   panel.classList.add('open');
+  learnBar.open(id);
   panel.setAttribute('aria-hidden', 'false');
   $('panel-close').focus();
 }
