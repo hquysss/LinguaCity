@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Thành phố 3D tĩnh)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Phát sáng khi rê, tắt khi rời
 - [ ] Kéo để xoay không mở bảng học

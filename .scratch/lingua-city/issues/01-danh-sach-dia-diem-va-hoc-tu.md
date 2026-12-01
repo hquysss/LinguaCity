@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] CSV mẫu có đủ 12 Địa điểm, mỗi nơi ít nhất 5 Từ B1
 - [ ] Lỗi CSV (thiếu cột, mã Địa điểm lạ, dưới 5 Từ, nghĩa trùng) báo đúng số dòng; ô có dấu phẩy trong ngoặc kép đọc đúng

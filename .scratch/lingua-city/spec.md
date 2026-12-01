@@ -1,4 +1,4 @@
-Status: ready-for-agent
+Status: resolved
 
 # Lingua City: thành phố 3D học từ vựng tiếng Anh
 

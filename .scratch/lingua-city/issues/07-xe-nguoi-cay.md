@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Thành phố 3D tĩnh)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Xe đi đúng làn quanh vòng xuyến và các đường chính
 - [ ] Người đi bộ và cây có ở cả 4 khu

@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Phát sáng, bấm, camera bay vào), 05 (Minigame và Sao)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] 4 bước cập nhật đúng khi học
 - [ ] Dấu sao hiện ngay trên toà nhà sau khi đạt, và còn sau khi tải lại

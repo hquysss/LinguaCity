@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Danh sách Địa điểm và học Từ từ file CSV)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Đủ 12 toà nhà, bố cục nhận ra được so với ảnh mô hình
 - [ ] Xoay, phóng to bằng chuột và cảm ứng; có giới hạn góc và khoảng cách

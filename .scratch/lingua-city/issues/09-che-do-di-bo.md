@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Phát sáng, bấm, camera bay vào)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Đi được bằng bàn phím và cần điều khiển ở kích thước điện thoại
 - [ ] Va chạm với nhà, ao, mép bản đồ

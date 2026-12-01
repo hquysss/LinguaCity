@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Phát sáng, bấm, camera bay vào)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Có prompt và tên file cho mọi model
 - [ ] Một GLB thử thay đúng toà nhà, sáng và bấm được

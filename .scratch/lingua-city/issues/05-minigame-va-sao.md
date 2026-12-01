@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Danh sách Địa điểm và học Từ từ file CSV)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Test tự động: lượt 5 câu, không lặp Từ, đúng 1 đáp án trong 4, có cả hai kiểu khi dữ liệu cho phép, câu điền từ không lộ đáp án
 - [ ] Test tự động: 4/5 đạt Sao, 3/5 không; Sao không mất khi chơi kém hơn; xoá thì mất hết

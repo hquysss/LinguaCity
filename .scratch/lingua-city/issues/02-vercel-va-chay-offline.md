@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Danh sách Địa điểm và học Từ từ file CSV)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Link Vercel mở được trang và học được một Địa điểm
 - [ ] Rút mạng, chạy lệnh offline trên laptop vẫn dùng được
