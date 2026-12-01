@@ -23,3 +23,7 @@ _Avoid_: bài kiểm tra, quiz, màn
 **Sao (Star)**:
 Dấu hiệu một địa điểm đã được học đạt, nhận khi một lượt chơi đúng từ 4/5 câu trở lên và không bị mất.
 _Avoid_: huy hiệu, điểm
+
+**L.E.A.R.N**:
+Chu trình học tại một Địa điểm. Bản web dùng 4 bước: Locate (mở Địa điểm), Explore (xem Từ), Apply (chơi hết một Lượt chơi), Resolve (có Sao). Bước Network chỉ có trên mô hình thật.
+_Avoid_: tiến trình, các bước học
