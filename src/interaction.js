@@ -2,6 +2,7 @@
 // building Group (ADR-0001): glow tints whatever materials it finds, cloned per building on first use,
 // so swapping the Group's children for a GLB later needs no change here.
 import * as THREE from 'three';
+import { prefersReducedMotion } from './dom.js';
 
 const CLICK_PX = 6;
 /** A press counts as a click (not a drag to rotate) when the pointer moved less than a few pixels. */
@@ -94,10 +95,9 @@ export function setupInteraction(city, onPick) {
   // Flights: interpolate camera position and controls.target; controls off meanwhile.
   let flight = null;
   let saved = null; // the view before the first flyTo, restored by flyBack
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   city.onFrame((dt) => {
     if (!flight) return;
-    flight.t = Math.min(1, flight.t + dt / (reduced.matches ? 1e-9 : FLY_SECONDS));
+    flight.t = Math.min(1, flight.t + dt / (prefersReducedMotion() ? 1e-9 : FLY_SECONDS));
     const k = ease(flight.t);
     camera.position.lerpVectors(flight.from.pos, flight.to.pos, k);
     controls.target.lerpVectors(flight.from.target, flight.to.target, k);

@@ -6,22 +6,26 @@ import { setupInteraction } from './interaction.js';
 import { setupWalk } from './walk.js';
 import { setupStarMarkers } from './stars3d.js';
 import { setupLearnBar } from './learnbar.js';
+import { getProgress } from './progress.js';
+import { $, esc } from './dom.js';
 
-const $ = (id) => document.getElementById(id);
 // 3D city behind the menu; null without WebGL, then the menu alone still teaches.
 export const city = createCity($('scene'));
 if (city) {
   import('./traffic.js').then((m) => m.addTraffic(city)) // ticket 07: buses, cars, people, fountain
     .then(() => import('./models.js')).then((m) => m.loadModels(city)) // ticket 08: GLBs from public/models/
-    .then(() => starMarkers.update()); // star height follows the swapped-in model
+    .then(() => starMarkers.update()) // star height follows the swapped-in model
+    .catch((err) => console.error('Xe cộ / model GLB không tải được, thành phố vẫn dùng được:', err));
 }
-// Hover glow, click/tap on a building, camera flights. Exported for later tickets (06/08/09).
+// Hover glow, click/tap on a building, camera flights.
 export const interaction = city && setupInteraction(city, (id) => openPlace(id));
 // ⭐ over starred buildings; call starMarkers.update() after swapping a building's model (ticket 08).
 export const starMarkers = city && setupStarMarkers(city);
 const panel = $('panel');
+/** The one place that says whether the learning panel shows. */
+const isPanelOpen = () => panel.classList.contains('open');
 // Walk mode (toggle, character, follow camera, "Vào" at doors); the open panel pauses it.
-export const walk = city && setupWalk(city, { open: (id) => openPlace(id), isPaused: () => panel.classList.contains('open') });
+export const walk = city && setupWalk(city, { open: (id) => openPlace(id), isPaused: isPanelOpen });
 let wordsByPlace = {};
 let lastTrigger = null;
 let currentPlaceId = null;
@@ -69,9 +73,16 @@ list.addEventListener('keydown', (e) => {
 });
 
 // --- Learning panel
-const minigame = setupMinigame({ say: (text) => enVoice && speak(text) });
-const learnBar = setupLearnBar();
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const minigame = setupMinigame({ say: (text) => enVoice && speak(text), isPanelOpen });
+const learnBar = setupLearnBar({ isPanelOpen });
+
+// Header Sao of the open Place (story 20).
+function renderPanelStar() {
+  const has = getProgress().stars.includes(currentPlaceId);
+  $('panel-star').textContent = has ? '⭐ Đã đạt Sao' : '☆ Chưa có Sao';
+  $('panel-star').classList.toggle('has-star', has);
+}
+document.addEventListener('progresschange', renderPanelStar);
 
 // Fly the camera to the building first (when there is a city), then open its panel.
 let flightSeq = 0;
@@ -88,6 +99,7 @@ function showPanel(id, trigger) {
   $('panel-icon').textContent = place.icon;
   $('panel-name').textContent = place.name;
   $('panel-topic').textContent = place.topic;
+  renderPanelStar();
   panel.style.setProperty('--place-color', place.color);
   const words = wordsByPlace[id] ?? [];
   $('word-list').innerHTML = words.length
@@ -113,12 +125,24 @@ function showPanel(id, trigger) {
 function closePanel() {
   flightSeq++;
   interaction?.flyBack();
-  if (!panel.classList.contains('open')) return;
+  if (!isPanelOpen()) return;
   panel.classList.remove('open');
   panel.setAttribute('aria-hidden', 'true');
   window.speechSynthesis?.cancel();
-  lastTrigger?.focus();
+  // Back to the menu button that opened it; else (building click, "Vào", or walking, where keys inside
+  // the menu are ignored and the walk toggle is still disabled) to the 3D scene, so WASD/E work at once.
+  ((!walk?.walking && lastTrigger) || $('scene')).focus();
 }
+
+// Keep Tab inside the open panel (role="dialog").
+panel.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const f = [...panel.querySelectorAll('button:not(:disabled)')].filter((b) => b.tabIndex >= 0 && b.offsetParent);
+  const edge = e.shiftKey ? f[0] : f[f.length - 1];
+  if (document.activeElement !== edge) return;
+  e.preventDefault();
+  (e.shiftKey ? f[f.length - 1] : f[0]).focus();
+});
 
 $('panel-close').addEventListener('click', closePanel);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });

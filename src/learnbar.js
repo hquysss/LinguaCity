@@ -1,13 +1,13 @@
 // L.E.A.R.N bar in the learning panel (ticket 06). Locate/Explore/Apply live in memory for this
 // session only; Resolve comes from the saved Stars, so it survives a reload and goes on reset.
 import { markLearnStep, learnSteps } from './learning.js';
-import { getProgress } from './minigame.js';
+import { getProgress } from './progress.js';
+import { $ } from './dom.js';
 
 const EXPLORE_MS = 2000; // Từ vựng tab must stay on screen this long to count as explored
 
-/** Returns { open(placeId) } to call when a Place's panel opens. */
-export function setupLearnBar() {
-  const $ = (id) => document.getElementById(id);
+/** `isPanelOpen()` says whether the learning panel shows. Returns { open(placeId) } to call when a Place's panel opens. */
+export function setupLearnBar({ isPanelOpen }) {
   const bar = $('learn-bar');
   let learn = {};
   let placeId = null;
@@ -28,7 +28,7 @@ export function setupLearnBar() {
     clearTimeout(timer);
     const id = placeId;
     timer = setTimeout(() => {
-      if (id === placeId && $('panel').classList.contains('open') && !$('pane-words').hidden) mark(id, 'explore');
+      if (id === placeId && isPanelOpen() && !$('pane-words').hidden) mark(id, 'explore');
     }, EXPLORE_MS);
   }
   $('tab-words').addEventListener('click', watchExplore);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PLACES, MAP } from './places.js';
+import * as N from './names.js';
 
 // Per-Place block shape. w/d/h = width, depth, height of the main body; it faces +z (the default camera).
 const STYLE = {
@@ -96,7 +97,7 @@ const slab = (material, x, z, w, d, top, parent, t = 0.04) => mesh(BOX, material
 function buildPlace(place) {
   const s = STYLE[place.id];
   const g = new THREE.Group();
-  g.name = place.id;
+  g.name = `place:${place.id}`; // never a prop name; find buildings via city.buildings / userData.placeId
   g.userData.placeId = place.id;
   g.position.set(place.pos.x, 0, place.pos.z);
 
@@ -150,7 +151,7 @@ function buildPlace(place) {
   const signY = s.roof === 'gazebo' ? 1.3 : s.h - 0.7;
   const signZ = s.roof === 'gazebo' ? front + 1.1 : s.roof === 'canopy' ? front + 2.85 : front + 0.1;
   const sign = mesh(BOX, [trim, trim, trim, trim, sm, sm], [0, s.roof === 'canopy' ? s.h + 0.35 : signY, signZ], [sw, sw / 4, 0.1], g);
-  sign.name = 'sign';
+  sign.name = N.SIGN;
   return g;
 }
 
@@ -206,7 +207,7 @@ function buildScenery(root) {
   const water = mat('#5bb8e0');
   mesh(CYL, grass, [ROUNDABOUT.x, 0.2, ROUNDABOUT.z], [3, 0.4, 3], root);
   const fountain = new THREE.Group();
-  fountain.name = 'fountain';
+  fountain.name = N.FOUNTAIN;
   fountain.position.set(ROUNDABOUT.x, 0.4, ROUNDABOUT.z);
   mesh(CYL, stone, [0, 0.2, 0], [1.7, 0.4, 1.7], fountain);
   mesh(CYL, water, [0, 0.41, 0], [1.5, 0.02, 1.5], fountain);
@@ -217,7 +218,7 @@ function buildScenery(root) {
 
   // Park: lawn, pond and arched bridge
   slab(mat('#7cc35a'), 1.25, 13.5, 13.5, 10, 0.02, root);
-  mesh(CYL, water, [POND.x, 0.04, POND.z], [POND.rx, 0.04, POND.rz], root).name = 'pond';
+  mesh(CYL, water, [POND.x, 0.04, POND.z], [POND.rx, 0.04, POND.rz], root).name = N.POND;
   const bridge = new THREE.Group();
   bridge.name = 'bridge';
   const plank = mat('#a0673a');
@@ -268,10 +269,10 @@ function buildScenery(root) {
   for (let x = -W / 2 + 2; x < W / 2 - 1; x += 3.2) spots.push([x, -D / 2 + 1.6]);
   const rnd = (i) => 0.85 + ((i * 37) % 7) / 20;
   const trunks = instanced(CYL, mat('#8a5a3b'), spots.map(([x, z]) => [x, 0.5, z, 0.15, 1, 0.15]));
-  trunks.name = 'tree-trunks'; // hidden with 'trees' when tree.glb replaces them (ticket 08)
+  trunks.name = N.TREE_TRUNKS; // hidden with the crowns when tree.glb replaces them (ticket 08)
   root.add(trunks);
   const crowns = instanced(CROWN, mat('#4f9d3a', { flatShading: true }), spots.map(([x, z], i) => [x, 1.6 * rnd(i), z, rnd(i), 1.2 * rnd(i), rnd(i)]));
-  crowns.name = 'trees';
+  crowns.name = N.TREES;
   root.add(crowns);
 }
 

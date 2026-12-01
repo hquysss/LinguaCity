@@ -3,6 +3,7 @@
 // 'person' (userData.variant/color say which), so a GLB can later replace its children (ticket 08).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as N from './names.js';
 
 // --- Pure path logic: a closed loop of [x, z] waypoints, walked by distance.
 export function makeLoop(points) {
@@ -121,11 +122,11 @@ export function addTraffic(city) {
     movers.push({ obj, loop, d, speed, walk });
     return obj;
   };
-  const car = (color) => agent('car', CAR, [mat(color), GLASS, TYRE], { color });
+  const car = (color) => agent(N.CAR, CAR, [mat(color), GLASS, TYRE], { color });
   const vehicles = [
-    spawn(agent('bus', BUS, [mat('#f6c90e'), GLASS, TYRE, WHITE], { variant: 'school' }), LANES.back, 0, 3),
+    spawn(agent(N.BUS, BUS, [mat('#f6c90e'), GLASS, TYRE, WHITE], { variant: 'school' }), LANES.back, 0, 3),
     spawn(car('#3a86ff'), LANES.back, LANES.back.length / 2, 4),
-    spawn(agent('bus', BUS, [mat('#2f6fdb'), GLASS, TYRE, WHITE], { variant: 'city' }), LANES.front, 10, 3),
+    spawn(agent(N.BUS, BUS, [mat('#2f6fdb'), GLASS, TYRE, WHITE], { variant: 'city' }), LANES.front, 10, 3),
     spawn(car('#ffffff'), LANES.front, LANES.front.length / 2 + 10, 4.2),
     spawn(car('#e63946'), LANES.ring, 0, 3),
     spawn(car('#8ac926'), LANES.ring, LANES.ring.length / 2, 3),
@@ -135,12 +136,12 @@ export function addTraffic(city) {
   let n = 0;
   const people = WALKS.flatMap((loop) => [0, 0.5].map((f) => {
     const i = n++;
-    const p = agent('person', PERSON, [mat(SHIRTS[i % SHIRTS.length]), mat('#34495e'), mat(SKINS[i % SKINS.length], { flatShading: true })], {});
+    const p = agent(N.PERSON, PERSON, [mat(SHIRTS[i % SHIRTS.length]), mat('#34495e'), mat(SKINS[i % SKINS.length], { flatShading: true })], {});
     return spawn(p, loop, loop.length * (f + 0.13 * (i % 3)), 0.7 + 0.1 * (i % 3), true);
   }));
 
   // More trees, reusing the city's crown geometry/material.
-  const crowns = scene.getObjectByName('trees');
+  const crowns = scene.getObjectByName(N.TREES);
   if (crowns) {
     const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8), mat('#8a5a3b'), EXTRA_TREES.length);
     const tops = new THREE.InstancedMesh(crowns.geometry, crowns.material, EXTRA_TREES.length);
@@ -151,13 +152,13 @@ export function addTraffic(city) {
       tops.setMatrixAt(i, m.compose(new THREE.Vector3(x, 1.6 * s, z), q, new THREE.Vector3(s, 1.2 * s, s)));
     });
     trunks.castShadow = tops.castShadow = shadows;
-    trunks.name = 'tree-trunks';
-    tops.name = 'trees'; // getObjectByName('trees') still finds the city's crowns first
+    trunks.name = N.TREE_TRUNKS;
+    tops.name = N.TREES; // getObjectByName(TREES) still finds the city's crowns first
     scene.add(trunks, tops);
   }
 
   // Fountain: pulsing spray cone plus droplets arcing from the top into the basin.
-  const fountain = scene.getObjectByName('fountain');
+  const fountain = scene.getObjectByName(N.FOUNTAIN);
   const spray = fountain?.children.find((c) => c.material?.transparent);
   const DROPS = 24;
   const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.07, 0), mat('#a8dcf2', { transparent: true, opacity: 0.85 }), DROPS);

@@ -3,6 +3,7 @@
 // Buildings are only read as bounding boxes (ADR-0001), so a GLB swap needs no change here.
 import * as THREE from 'three';
 import { PLACES, MAP } from './places.js';
+import * as N from './names.js';
 
 /**
  * Move a circle of `radius` at `pos` by `delta` on the ground plane, one axis at a time so it slides
@@ -37,7 +38,7 @@ const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
 
 function makePlayer() {
   const g = new THREE.Group();
-  g.name = 'player';
+  g.name = N.PLAYER;
   const m = (c) => new THREE.MeshLambertMaterial({ color: c });
   const part = (geo, mat, y, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(0, y, z); o.castShadow = true; g.add(o); };
   part(new THREE.CylinderGeometry(0.32, 0.38, 0.9, 12), m('#2b7a9e'), 0.75);
@@ -47,11 +48,11 @@ function makePlayer() {
   return g;
 }
 
-// Footprint on the ground; the floating ⭐ (ticket 06, child named 'star') is not a wall.
+// Footprint on the ground; the floating ⭐ (ticket 06, child named STAR) is not a wall.
 const box2d = (obj) => {
   obj.updateWorldMatrix(true, false);
   const b = new THREE.Box3();
-  for (const c of obj.isMesh ? [obj] : obj.children) if (c.name !== 'star') b.expandByObject(c);
+  for (const c of obj.isMesh ? [obj] : obj.children) if (c.name !== N.STAR) b.expandByObject(c);
   return { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }; };
 
 /**
@@ -87,7 +88,7 @@ export function setupWalk(city, { open, isPaused }) {
   const look = new THREE.Vector3();
 
   function setWalking(on) {
-    if (on === walking || isPaused()) return;
+    if (on === walking || isPaused() || !controls.enabled) return; // not mid-flight: that pose is no overview
     walking = on;
     toggle.setAttribute('aria-pressed', String(on));
     toggle.textContent = on ? '🗺️ Toàn cảnh' : '🚶 Đi bộ';
@@ -100,7 +101,7 @@ export function setupWalk(city, { open, isPaused }) {
       controls.minDistance = 0;
       // Recomputed each time so a swapped-in GLB (ticket 08) is picked up.
       boxes = [...buildings.values()].map(box2d);
-      for (const name of ['pond', 'fountain']) { const o = scene.getObjectByName(name); if (o) boxes.push(box2d(o)); }
+      for (const name of [N.POND, N.FOUNTAIN]) { const o = scene.getObjectByName(name); if (o) boxes.push(box2d(o)); }
       doors = PLACES.filter((p) => buildings.has(p.id)).map((p) => {
         const b = box2d(buildings.get(p.id));
         return { id: p.id, x: (b.minX + b.maxX) / 2, z: b.maxZ };
@@ -157,8 +158,8 @@ export function setupWalk(city, { open, isPaused }) {
   }
 
   onFrame((dt) => {
+    toggle.disabled = isPaused() || !controls.enabled; // panel open or camera flight
     if (!walking) return;
-    toggle.disabled = isPaused();
     // A camera flight (click on a building / Vào) or the open panel owns the camera meanwhile.
     if (isPaused() || !controls.enabled) { showDoor(null); return; }
     let mx = joy.x, mz = joy.z;

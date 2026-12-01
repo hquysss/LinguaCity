@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { PLACES } from './places.js';
+import * as N from './names.js';
 
 const PROPS = ['bus-school', 'bus-city', 'car', 'person', 'tree', 'fountain'];
 
@@ -28,7 +29,7 @@ export function fitTransform(box, { w, h, d }) {
 export const TURN = {};
 
 // Children that survive a swap: the canvas name sign, ticket 06's star marker, fountain droplets.
-const keep = (c) => c.name === 'sign' || c.name === 'star' || c.isInstancedMesh;
+const keep = (c) => c.name === N.SIGN || c.name === N.STAR || c.isInstancedMesh;
 
 async function load(name) {
   const url = `${import.meta.env.BASE_URL}models/${name}.glb`;
@@ -81,7 +82,7 @@ function swap(group, src, shadows, turn) {
   group.add(m);
 }
 
-// Trees are instanced (crowns 'trees', trunks 'tree-trunks'): hide them and plant one clone per crown.
+// Trees are instanced (crowns TREES, trunks TREE_TRUNKS): hide them and plant one clone per crown.
 function plantTrees(scene, src, shadows, crowns, trunks) {
   const unit = fitted(src, new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 2.8, 1)), TURN.tree); // crown s=1
   if (!unit || !crowns.length) return;
@@ -111,11 +112,11 @@ export async function loadModels(city) {
   const named = (name) => { const out = []; scene.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
   // Collect targets before swapping: GLB nodes may carry any name.
   const targets = {
-    buses: named('bus').filter((o) => o.userData.variant), // the Place 'bus' (Bus Station) has no variant
-    car: named('car'), person: named('person'), fountain: named('fountain'), player: named('player'),
-    crowns: named('trees'), trunks: named('tree-trunks'),
+    buses: named(N.BUS), // buildings are named place:<id>, so the Place 'bus' is not among them
+    [N.CAR]: named(N.CAR), [N.PERSON]: named(N.PERSON), [N.FOUNTAIN]: named(N.FOUNTAIN), [N.PLAYER]: named(N.PLAYER),
+    crowns: named(N.TREES), trunks: named(N.TREE_TRUNKS),
   };
-  const names = modelNames(PLACES.map((p) => p.id), targets.player.length > 0);
+  const names = modelNames(PLACES.map((p) => p.id), targets[N.PLAYER].length > 0);
   const glb = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await load(n)])));
 
   for (const [id, g] of buildings) if (glb[id]) swap(g, glb[id], shadows, TURN[id]);
@@ -123,7 +124,7 @@ export async function loadModels(city) {
     const src = glb[`bus-${g.userData.variant}`];
     if (src) swap(g, src, shadows, TURN[`bus-${g.userData.variant}`]);
   }
-  for (const name of ['car', 'person', 'fountain', 'player']) {
+  for (const name of [N.CAR, N.PERSON, N.FOUNTAIN, N.PLAYER]) {
     if (glb[name]) for (const g of targets[name]) swap(g, glb[name], shadows, TURN[name]);
   }
   if (glb.tree) plantTrees(scene, glb.tree, shadows, targets.crowns, targets.trunks);

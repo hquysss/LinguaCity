@@ -89,7 +89,7 @@ test('Round has 5 questions, no repeated Word, 4 distinct options with exactly o
 test('Round mixes both types; fill sentence hides the Word; non-verbatim Words are only listen', () => {
   const words = [
     { word: 'Latte', ipa: '', meaning: 'cà phê sữa', example: 'A latte, please. LATTE is my favourite.' },
-    { word: 'brew', ipa: '', meaning: 'pha', example: 'She brewed some tea.' }, // "brewed" ≠ verbatim? contains "brew" → fillable
+    { word: 'brew', ipa: '', meaning: 'pha', example: 'I brew tea at home.' },
     { word: 'go', ipa: '', meaning: 'đi', example: 'He went home.' },
     { word: 'buy', ipa: '', meaning: 'mua', example: 'I bought it.' },
     { word: 'eat', ipa: '', meaning: 'ăn', example: 'We ate lunch.' },
@@ -113,6 +113,24 @@ test('Round with no fillable Word is all listen', () => {
     return { word: w, ipa: '', meaning: `nghĩa ${i}`, example: `I ${past} yesterday.` };
   });
   assert.deepEqual(new Set(makeRound(words, seeded(3)).map((q) => q.type)), new Set(['listen']));
+});
+
+test('fill matches the Word as a whole word only, any case; multi-word Words work', () => {
+  const words = [
+    { word: 'pen', ipa: '', meaning: 'bút', example: 'Please open the door.' }, // "pen" inside "open": not fillable
+    { word: 'Traffic light', ipa: '', meaning: 'đèn giao thông', example: 'Stop at the traffic light, then go.' },
+    { word: 'go', ipa: '', meaning: 'đi', example: 'He went home.' },
+    { word: 'buy', ipa: '', meaning: 'mua', example: 'I bought it.' },
+    { word: 'eat', ipa: '', meaning: 'ăn', example: 'We ate lunch.' },
+  ];
+  for (let s = 1; s <= 50; s++) {
+    for (const q of makeRound(words, seeded(s)).filter((q) => q.type === 'fill')) {
+      assert.equal(q.word.word, 'Traffic light');
+      assert.equal(q.sentence, 'Stop at the ____, then go.');
+    }
+  }
+  const pens = ['pen', 'cap', 'ink', 'nib', 'pad'].map((w, i) => ({ word: w, ipa: '', meaning: `n${i}`, example: `Open ${w}s and ${w}cil.` }));
+  assert.deepEqual(new Set(makeRound(pens, seeded(2)).map((q) => q.type)), new Set(['listen']));
 });
 
 const fakeRound = Array.from({ length: 5 }, () => ({ answer: 2 }));

@@ -8,7 +8,7 @@
   </head>
   <body>
     <!-- Full-screen 3D city (src/city.js). -->
-    <div id="scene"></div>
+    <div id="scene" tabindex="-1" aria-label="Thành phố 3D"></div>
 
     <nav id="menu" aria-label="Danh sách Địa điểm">
       <h1>Lingua City</h1>
@@ -21,12 +21,13 @@
 
     <div id="csv-errors" role="alert" hidden></div>
 
-    <aside id="panel" role="dialog" aria-labelledby="panel-name" aria-hidden="true">
+    <aside id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-name" aria-hidden="true">
       <header>
         <span id="panel-icon" aria-hidden="true"></span>
         <div>
           <h2 id="panel-name"></h2>
           <p id="panel-topic"></p>
+          <p id="panel-star"></p>
         </div>
         <button id="panel-close" type="button" aria-label="Đóng">✕</button>
         <ol id="learn-bar" class="learn" aria-label="Chu trình L.E.A.R.N"></ol>

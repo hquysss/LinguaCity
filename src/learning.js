@@ -92,7 +92,9 @@ function shuffle(arr, rand) {
 }
 
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const canFill = (w) => w.example.toLowerCase().includes(w.word.toLowerCase());
+// The Word as a whole word, any case ("pen" not inside "open"); spaces in multi-word Words stay literal.
+const wordRe = (w) => new RegExp(String.raw`(?<![\p{L}\p{N}])` + escRe(w.word) + String.raw`(?![\p{L}\p{N}])`, 'giu');
+const canFill = (w) => wordRe(w).test(w.example);
 
 function question(type, w, words, rand) {
   const key = type === 'listen' ? 'meaning' : 'word';
@@ -105,14 +107,14 @@ function question(type, w, words, rand) {
   }
   const options = shuffle([right, ...wrong], rand);
   const q = { type, word: w, options, answer: options.indexOf(right) };
-  if (type === 'fill') q.sentence = w.example.replace(new RegExp(escRe(w.word), 'gi'), '____');
+  if (type === 'fill') q.sentence = w.example.replace(wordRe(w), '____');
   return q;
 }
 
 /**
  * Build a Round: ROUND_SIZE questions on distinct Words of one Place.
  * type 'listen' → options are meanings; type 'fill' → options are Words, `sentence` has the Word blanked.
- * Only Words whose example contains the Word verbatim get 'fill'; both types are mixed when possible.
+ * Only Words whose example contains the Word as a whole word get 'fill'; both types are mixed when possible.
  * @param {{word, ipa, meaning, example}[]} words  @param {() => number} rand
  * @returns {{type: 'listen'|'fill', word, options: string[], answer: number, sentence?: string}[]}
  */

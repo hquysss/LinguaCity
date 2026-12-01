@@ -1,32 +1,11 @@
-// Panel tabs (Từ vựng / Minigame), the Minigame UI, and Star progress storage.
+// Panel tabs (Từ vựng / Minigame), the Minigame UI, and the Star menu.
 import { PLACES } from './places.js';
 import { makeRound, scoreRound, recordRound, resetProgress, ROUND_SIZE } from './learning.js';
-
-const $ = (id) => document.getElementById(id);
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
-// --- Progress: localStorage may throw (private mode, blocked storage); the game still runs, just unsaved.
-const KEY = 'lingua-city.progress';
-function load() {
-  try {
-    const stars = JSON.parse(localStorage.getItem(KEY))?.stars;
-    if (Array.isArray(stars)) return { stars: stars.filter((id) => PLACES.some((p) => p.id === id)) };
-  } catch {}
-  return resetProgress();
-}
-let progress = load();
-
-/** Current progress { stars: placeId[] }. Listen for `progresschange` on document for updates. */
-export const getProgress = () => progress;
-
-function setProgress(next) {
-  progress = next;
-  try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch {}
-  renderStars();
-  document.dispatchEvent(new CustomEvent('progresschange', { detail: progress }));
-}
+import { getProgress, setProgress } from './progress.js';
+import { $, esc } from './dom.js';
 
 function renderStars() {
+  const progress = getProgress();
   for (const btn of document.querySelectorAll('#place-list button[data-place]')) {
     btn.classList.toggle('has-star', progress.stars.includes(btn.dataset.place));
   }
@@ -34,10 +13,10 @@ function renderStars() {
 }
 
 /**
- * Wire tabs, Minigame and Star menu. `say(text)` speaks English or does nothing without an en voice.
- * Returns { open(placeId, words) } to call whenever a Place's panel opens.
+ * Wire tabs, Minigame and Star menu. `say(text)` speaks English or does nothing without an en voice;
+ * `isPanelOpen()` says whether the learning panel shows. Returns { open(placeId, words) } to call whenever a Place's panel opens.
  */
-export function setupMinigame({ say }) {
+export function setupMinigame({ say, isPanelOpen }) {
   const tabs = [$('tab-words'), $('tab-game')];
   const pane = $('pane-game');
   let placeId = null, words = [], round = [], picks = [];
@@ -119,8 +98,8 @@ export function setupMinigame({ say }) {
 
   function renderEnd() {
     const result = scoreRound(round, picks);
-    const hadStar = progress.stars.includes(placeId);
-    setProgress(recordRound(progress, placeId, result));
+    const hadStar = getProgress().stars.includes(placeId);
+    setProgress(recordRound(getProgress(), placeId, result));
     document.dispatchEvent(new CustomEvent('roundend', { detail: { placeId, result } }));
     const msg = result.star
       ? (hadStar ? '⭐ Bạn vẫn giữ Sao của Địa điểm này.' : '⭐ Chúc mừng! Địa điểm này nhận được Sao.')
@@ -143,7 +122,7 @@ export function setupMinigame({ say }) {
 
   document.addEventListener('keydown', (e) => {
     const k = Number(e.key) - 1;
-    if (pane.hidden || !$('panel').classList.contains('open') || !(k >= 0 && k < 4)) return;
+    if (pane.hidden || !isPanelOpen() || !(k >= 0 && k < 4)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (pane.querySelector(`[data-pick="${k}"]:not(:disabled)`)) { e.preventDefault(); answer(k); }
   });
@@ -151,6 +130,7 @@ export function setupMinigame({ say }) {
   $('reset-progress').addEventListener('click', () => {
     if (confirm('Xoá mọi Sao và chơi lại từ đầu?')) setProgress(resetProgress());
   });
+  document.addEventListener('progresschange', renderStars);
   renderStars();
 
   return {
