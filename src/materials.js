@@ -138,8 +138,8 @@ export function waterMaterial() {
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
         vec2 wp = vLcPos.xz;
         float wh = 0.0;
-        wh += sin(length(wp - vec2(-1.0, 12.5)) * 9.0 - uTime * 2.2) * 0.25;
-        wh += sin(length(wp) * 11.0 - uTime * 3.0) * 0.25;
+        wh += sin(length(wp - vec2(0.0, -1.0)) * 9.0 - uTime * 2.2) * 0.25; // rings round the fountain (city.js FOUNTAIN_Z)
+        wh += sin(length(wp - vec2(0.0, -1.0)) * 11.0 - uTime * 3.0) * 0.25;
         wh += lcNoise(vec3(wp * 2.2, uTime * 0.6)) * 1.2 + lcNoise(vec3(wp * 5.0, uTime * 0.9)) * 0.5;
         normal = lcPerturb(-vViewPosition, normal, vec2(dFdx(wh), dFdy(wh)) * 0.35, faceDirection);`);
   };

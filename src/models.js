@@ -30,7 +30,7 @@ export function fitTransform(box, { w, h, d }) {
 }
 
 // Calibration knob: quarter turns around y for a GLB whose front does not face +z, e.g. { school: 1 }.
-export const TURN = { school: 1 };
+export const TURN = { school: 1, cafe: 3, library: 3 };
 
 // Children that survive a swap: the canvas name sign, ticket 06's star marker, fountain droplets (userData.keep).
 const keep = (c) => c.name === N.SIGN || c.name === N.STAR || c.userData.keep;
@@ -124,7 +124,7 @@ export async function loadModels(city) {
   const named = (name) => { const out = []; scene.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
   // Collect targets before swapping: GLB nodes may carry any name.
   const targets = {
-    buses: named(N.BUS), // buildings are named place:<id>, so the Place 'bus' is not among them
+    buses: named(N.BUS),
     [N.CAR]: named(N.CAR), [N.PERSON]: named(N.PERSON), [N.FOUNTAIN]: named(N.FOUNTAIN), [N.PLAYER]: named(N.PLAYER),
     crowns: named(N.TREES), trunks: named(N.TREE_TRUNKS),
   };

@@ -8,5 +8,4 @@ export const BUS = 'bus'; // userData.variant: 'school' | 'city'
 export const CAR = 'car';
 export const PERSON = 'person';
 export const FOUNTAIN = 'fountain';
-export const POND = 'pond';
 export const PLAYER = 'player';

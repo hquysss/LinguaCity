@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLACES, MAP } from './places.js';
 
+test('the 6 Places of the layout, in menu order', () => {
+  assert.deepEqual(PLACES.map((p) => p.id), ['school', 'hospital', 'supermarket', 'library', 'cafe', 'park']);
+});
+
 test('every Place sits on the city base, at least 6 units from any other', () => {
   for (const p of PLACES) {
     assert.ok(Math.abs(p.pos.x) < MAP.width / 2 - 2 && Math.abs(p.pos.z) < MAP.depth / 2 - 2, p.id);

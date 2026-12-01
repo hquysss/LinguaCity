@@ -1,5 +1,7 @@
 Status: resolved
 
+> 2026-12-01: bố cục đổi sang 6 Địa điểm theo ảnh tham khảo mới; Pharmacy, Market, Restaurant, Bus Station, Post Office, Convenience Store bị bỏ. Xem `docs/adr/0002-bo-cuc-6-dia-diem.md`.
+
 # Lingua City: thành phố 3D học từ vựng tiếng Anh
 
 ## Problem Statement

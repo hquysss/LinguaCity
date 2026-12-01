@@ -13,7 +13,7 @@ Lưu ý:
 
 - **Không có chữ, logo hay mã QR** trên model. Bảng tên do trang tự vẽ và vẫn giữ khi thay model.
 - Không cần đúng kích thước: trang tự thu phóng cho vừa ô đất và chiều cao của khối code cũ, rồi đặt đáy lên mặt đất. Nên giữ tỉ lệ dài/rộng/cao gần với cột "Tỉ lệ" để model không bị co nhỏ.
-- Model quay sai hướng (mặt tiền không nhìn ra phía trước): thêm số lần quay 90° vào `TURN` trong `src/models.js`, ví dụ `TURN = { school: 1 }`.
+- Model quay sai hướng (mặt tiền không nhìn ra phía trước): thêm số lần quay 90° vào `TURN` trong `src/models.js`, hiện là `TURN = { school: 1, cafe: 3, library: 3 }`.
 - Xe, người, cây: một file dùng chung cho tất cả. Riêng ô tô có thể thêm `car-2.glb` … `car-5.glb`; các xe lần lượt nhận từng mẫu.
 - Ô tô hiện dùng 5 mẫu của [KayKit City Builder Bits](https://kaylousberg.itch.io/city-builder-bits) (CC0, xem `public/models/KAYKIT-LICENSE.txt`).
 
@@ -23,60 +23,36 @@ Mọi prompt đều đã có sẵn câu phong cách này ở cuối (giống mô
 
 > cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
-## 12 toà nhà
+## 5 toà nhà
 
-Màu chính lấy từ `src/places.js`. Tỉ lệ là rộng × sâu × cao của khối code.
+Bố cục 6 Địa điểm (ADR-0002): Supermarket, School, Hospital ở hàng sau, Library và Cafe ở hàng trước, Green Park là đảo giữa vòng xuyến. Màu chính lấy từ `src/places.js`. Tỉ lệ là rộng × sâu × cao của khối code. Supermarket chưa có GLB nên đang dùng khối code.
 
 | Địa điểm | Tên file | Màu | Tỉ lệ |
 |---|---|---|---|
-| School | `school.glb` | `#f4a259` | 7 × 4.5 × 4.5 |
-| Hospital | `hospital.glb` | `#e76f6f` | 6 × 4.5 × 6 |
-| Pharmacy | `pharmacy.glb` | `#5fb8a6` | 5 × 4 × 3.5 |
-| Supermarket | `supermarket.glb` | `#6c9bd2` | 7 × 5 × 4 |
-| Market | `market.glb` | `#e9c46a` | 6 × 4 × 3 |
-| Cafe | `cafe.glb` | `#a47551` | 4.5 × 4 × 3.5 |
-| Restaurant | `restaurant.glb` | `#d1495b` | 5.5 × 4.5 × 4 |
-| Bus Station | `bus.glb` | `#f2c14e` | 7 × 3.5 × 3 (có mái che phía trước, sâu thêm ~3) |
-| Library | `library.glb` | `#8e7cc3` | 6 × 4.5 × 4.5 |
-| Park | `park.glb` | `#6ab04c` | 3 × 3 × 2.6 |
-| Post Office | `post.glb` | `#e07a5f` | 4.5 × 4 × 4 |
-| Store | `store.glb` | `#ef8fb0` | 4.5 × 4 × 3.5 |
+| School | `school.glb` | vàng `#f2c14e`, mái đỏ | 7.5 × 5 × 5.2 |
+| Hospital | `hospital.glb` | trắng / xanh nhạt `#7fb3d5` | 6.5 × 5 × 6 |
+| Supermarket | `supermarket.glb` | tường kem, mái hiên sọc đỏ trắng `#d9534f` | 7.5 × 5 × 4 |
+| Library | `library.glb` | tường kem, mái xanh `#5b8fd1` | 6.5 × 5 × 4.5 |
+| Cafe | `cafe.glb` | vàng cam `#e8963c`, mái nâu | 5.5 × 4.5 × 3.8 |
 
 **`school.glb`**
-> A small two-storey school building with a clock on the front gable, red tiled roof, light orange (#f4a259) walls, white window frames, a double front door with steps, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+> A small two-storey school building with yellow walls, a red tiled roof, a clock on the front gable, white window frames, a double front door with steps, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
 **`hospital.glb`**
-> A small three-storey hospital building with coral red (#e76f6f) and white walls, a big red cross on the roof, blue windows, glass entrance door with a small canopy, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
-
-**`pharmacy.glb`**
-> A small single-storey pharmacy shop with teal green (#5fb8a6) walls, a green cross sign on the roof, a green and white striped awning over the shop window, glass door, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+> A small three-storey hospital building with white and light blue walls, a big red cross on the roof, blue windows, glass entrance door with a small canopy, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
 **`supermarket.glb`**
-> A wide supermarket building with soft blue (#6c9bd2) walls, a shopping cart shape on top of the roof, a red and white striped awning, large glass shop windows and sliding doors, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
-
-**`market.glb`**
-> An open market stall building with warm yellow (#e9c46a) wooden walls and roof, a red and white striped awning, wooden crates of colorful fruit and vegetables on the front counter, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
-
-**`cafe.glb`**
-> A small cozy cafe with coffee brown (#a47551) walls and a gabled roof, a coffee cup shape above the door, a brown and cream striped awning, a tiny table with two chairs and a parasol in front, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
-
-**`restaurant.glb`**
-> A small restaurant with crimson red (#d1495b) and cream walls, a gabled roof with a chef hat shape on top, a red and white striped awning, warm windows, a small outdoor table, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
-
-**`bus.glb`**
-> A small bus station: a long low waiting building with golden yellow (#f2c14e) and blue walls, a flat roof canopy extending forward on two thin pillars, a bench under the canopy, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+> A wide single-storey supermarket with cream walls, a red and white striped awning along the front, large glass shop windows and sliding doors, a flat roof, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
 **`library.glb`**
-> A small library building with lavender purple (#8e7cc3) walls, white columns at the entrance, front steps, a big open book shape above the door, a blue roof, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+> A small library building with cream walls, a blue roof, white columns at the entrance, front steps, a big open book sign above the door, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
-**`park.glb`**
-> A small park gazebo with a leaf green (#6ab04c) pyramid roof, four white posts, a wooden floor, a small bench inside, a few bushes around it, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+**`cafe.glb`**
+> A small cozy cafe with warm yellow-orange walls, a brown gabled roof, a coffee cup sign, a striped awning, a parasol table with two chairs and a small chalkboard outside, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
-**`post.glb`**
-> A small post office with terracotta orange (#e07a5f) and light pink walls, a blue roof, an envelope shape above the door, a red mailbox beside the entrance, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+## Green Park
 
-**`store.glb`**
-> A small convenience store with pink (#ef8fb0) and white walls, a blue flat roof, a red and white striped awning, big glass shop windows, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+Green Park không có file GLB riêng: đảo cỏ tròn giữa vòng xuyến, hàng rào gỗ trắng thấp, bụi cây, hoa và biển tên đều dựng bằng code. Đừng tạo `park.glb` (file đó sẽ thay cả đảo). Chỉ đài phun nước hai tầng màu xanh nhạt ở phía sau đảo có thể thay bằng `fountain.glb` (xem bảng dưới); bấm vào đài phun nước cũng mở Green Park.
 
 ## Xe, người, cây, đài phun nước
 
@@ -89,7 +65,7 @@ Màu chính lấy từ `src/places.js`. Tỉ lệ là rộng × sâu × cao củ
 | Ô tô (mọi ô tô dùng chung) | `car.glb` | 1.1 × 2.2 × 1.1 |
 | Người đi bộ (mọi người dùng chung) | `person.glb` | 0.4 × 0.25 × 1.2 |
 | Cây (mọi cây dùng chung) | `tree.glb` | 2 × 2 × 2.8 |
-| Đài phun nước giữa vòng xuyến | `fountain.glb` | 3.4 × 3.4 × 2.5 |
+| Đài phun nước trong Green Park | `fountain.glb` | 2.9 × 2.9 × 2.4 |
 | Nhân vật đi bộ (chỉ khi có chế độ đi bộ) | `player.glb` | như người |
 
 **`bus-school.glb`**
@@ -108,7 +84,7 @@ Màu chính lấy từ `src/places.js`. Tỉ lệ là rộng × sâu × cao củ
 > A small round leafy tree with a short brown trunk and a fluffy green crown, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
 **`fountain.glb`**
-> A round stone fountain with a wide basin of blue water, a central pillar with a small upper bowl and a splash of water on top, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
+> A round two-tier light blue fountain with a wide basin of water, a central pillar with a small upper bowl and a splash of water on top, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane
 
 **`player.glb`**
 > A cheerful teenage student character with a backpack, standing pose, arms at the sides, cute toy diorama style, low-poly, soft rounded edges, bright pastel colors, clean simple shapes, flat base sitting on the ground, no text, no letters, no logos, no QR codes, isolated object, no ground plane

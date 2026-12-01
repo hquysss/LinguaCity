@@ -15,14 +15,6 @@ hospital,surgeon,/ˈsɜːdʒən/,bác sĩ phẫu thuật,The surgeon operated on
 hospital,ward,/wɔːd/,khu bệnh,My aunt is staying in the children's ward.
 hospital,recover,/rɪˈkʌvə(r)/,hồi phục,She needs two weeks to recover from the flu.
 hospital,symptom,/ˈsɪmptəm/,triệu chứng,A high fever is a common symptom of the flu.
-pharmacy,prescription,/prɪˈskrɪpʃn/,đơn thuốc,You need a prescription for this medicine.
-pharmacy,tablet,/ˈtæblət/,viên thuốc,Take one tablet after each meal.
-pharmacy,dose,/dəʊs/,liều lượng,Do not take more than the recommended dose.
-pharmacy,painkiller,/ˈpeɪnkɪlə(r)/,thuốc giảm đau,I took a painkiller for my headache.
-pharmacy,cough,/kɒf/,ho,This syrup will help your cough.
-pharmacy,pharmacist,/ˈfɑːməsɪst/,dược sĩ,The pharmacist explained how to use the cream.
-pharmacy,allergy,/ˈælədʒi/,dị ứng,I have an allergy to some antibiotics.
-pharmacy,side effect,/ˈsaɪd ɪfekt/,tác dụng phụ,Feeling sleepy is a side effect of this medicine.
 supermarket,aisle,/aɪl/,lối đi giữa các kệ hàng,You can find rice in aisle five.
 supermarket,trolley,/ˈtrɒli/,xe đẩy hàng,She pushed the trolley to the checkout.
 supermarket,checkout,/ˈtʃekaʊt/,quầy thanh toán,There was a long queue at the checkout.
@@ -31,14 +23,6 @@ supermarket,discount,/ˈdɪskaʊnt/,giảm giá,Students get a ten percent disco
 supermarket,frozen,/ˈfrəʊzn/,đông lạnh,We bought some frozen fish for dinner.
 supermarket,expiry date,/ɪkˈspaɪəri deɪt/,hạn sử dụng,Always check the expiry date on the milk.
 supermarket,dairy,/ˈdeəri/,sản phẩm từ sữa,Cheese and yoghurt are in the dairy section.
-market,stall,/stɔːl/,sạp hàng,My mother buys vegetables from the same stall every day.
-market,bargain,/ˈbɑːɡən/,mặc cả,You can bargain with the sellers at the market.
-market,vendor,/ˈvendə(r)/,người bán hàng rong,The fruit vendor smiled at us.
-market,fresh,/freʃ/,tươi,These mangoes are very fresh.
-market,kilo,/ˈkiːləʊ/,ki-lô-gam,How much is a kilo of tomatoes?
-market,cheap,/tʃiːp/,rẻ,Clothes at this market are quite cheap.
-market,crowded,/ˈkraʊdɪd/,đông đúc,The market is always crowded on Sunday morning.
-market,haggle,/ˈhæɡl/,trả giá kì kèo,Tourists often haggle over the price of souvenirs.
 cafe,menu,/ˈmenjuː/,thực đơn,"Could I see the menu, please?"
 cafe,latte,/ˈlɑːteɪ/,cà phê sữa kiểu Ý,I'd like a hot latte with less sugar.
 cafe,barista,/bəˈriːstə/,người pha chế cà phê,The barista made a heart shape in my coffee.
@@ -47,22 +31,6 @@ cafe,pastry,/ˈpeɪstri/,bánh ngọt nướng,She ordered a pastry with her tea
 cafe,order,/ˈɔːdə(r)/,gọi món,Are you ready to order now?
 cafe,iced,/aɪst/,có đá,I always drink iced coffee in summer.
 cafe,refill,/ˈriːfɪl/,rót thêm,Can I get a free refill of my tea?
-restaurant,reservation,/ˌrezəˈveɪʃn/,đặt bàn trước,I made a reservation for four people at seven.
-restaurant,waiter,/ˈweɪtə(r)/,người phục vụ bàn,The waiter brought us some water.
-restaurant,dessert,/dɪˈzɜːt/,món tráng miệng,We had ice cream for dessert.
-restaurant,bill,/bɪl/,hóa đơn tính tiền,"Could we have the bill, please?"
-restaurant,tip,/tɪp/,tiền boa,We left a small tip for the friendly staff.
-restaurant,starter,/ˈstɑːtə(r)/,món khai vị,I ordered spring rolls as a starter.
-restaurant,vegetarian,/ˌvedʒəˈteəriən/,người ăn chay,Do you have any vegetarian dishes?
-restaurant,delicious,/dɪˈlɪʃəs/,ngon,The beef noodle soup was delicious.
-bus,passenger,/ˈpæsɪndʒə(r)/,hành khách,Every passenger must have a ticket.
-bus,timetable,/ˈtaɪmteɪbl/,lịch chạy xe,Check the timetable before you go to the bus stop.
-bus,fare,/feə(r)/,giá vé,The bus fare is seven thousand dong.
-bus,route,/ruːt/,tuyến đường,Which route goes to the city centre?
-bus,driver,/ˈdraɪvə(r)/,tài xế,The driver stopped to let an old man get on.
-bus,platform,/ˈplætfɔːm/,bến đỗ,The bus to Hue leaves from platform three.
-bus,delay,/dɪˈleɪ/,sự chậm trễ,There is a short delay because of heavy rain.
-bus,destination,/ˌdestɪˈneɪʃn/,điểm đến,We reached our destination after two hours.
 library,borrow,/ˈbɒrəʊ/,mượn,You can borrow three books at a time.
 library,return,/rɪˈtɜːn/,trả lại,Please return the books before Friday.
 library,librarian,/laɪˈbreəriən/,thủ thư,The librarian helped me find a book about space.
@@ -79,19 +47,3 @@ park,playground,/ˈpleɪɡraʊnd/,sân chơi,Children are playing in the playgro
 park,fountain,/ˈfaʊntən/,đài phun nước,The fountain in the middle of the park is beautiful.
 park,litter,/ˈlɪtə(r)/,xả rác,Please do not litter in the park.
 park,path,/pɑːθ/,lối đi bộ,Follow the path to get to the bridge.
-post,parcel,/ˈpɑːsl/,bưu kiện,I sent a parcel to my cousin in Da Nang.
-post,stamp,/stæmp/,tem thư,You need a stamp to send this letter.
-post,envelope,/ˈenvələʊp/,phong bì,Write the address on the front of the envelope.
-post,address,/əˈdres/,địa chỉ,Please write your address clearly.
-post,deliver,/dɪˈlɪvə(r)/,giao hàng,They will deliver the package tomorrow.
-post,postcode,/ˈpəʊstkəʊd/,mã bưu chính,Don't forget to add the postcode.
-post,sender,/ˈsendə(r)/,người gửi,The sender's name is on the back.
-post,fragile,/ˈfrædʒaɪl/,dễ vỡ,Mark the box as fragile because there is a glass vase inside.
-store,size,/saɪz/,kích cỡ,Do you have this shirt in a larger size?
-store,fitting room,/ˈfɪtɪŋ ruːm/,phòng thử đồ,You can try it on in the fitting room.
-store,cashier,/kæˈʃɪə(r)/,thu ngân,The cashier gave me my change.
-store,refund,/ˈriːfʌnd/,hoàn tiền,I asked for a refund because the shoes were too small.
-store,sale,/seɪl/,đợt giảm giá,Everything is half price during the sale.
-store,brand,/brænd/,thương hiệu,This is my favourite sports brand.
-store,afford,/əˈfɔːd/,đủ tiền mua,I can't afford such an expensive jacket.
-store,exchange,/ɪksˈtʃeɪndʒ/,đổi hàng,Can I exchange this T-shirt for a different colour?

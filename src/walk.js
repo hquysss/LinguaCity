@@ -1,5 +1,5 @@
 // Walk mode (ticket 09): a small character walked with WASD/arrows or a touch joystick, a follow
-// camera, collision with buildings/pond/fountain/map edge, and a "Vào" button at a Place's door.
+// camera, collision with buildings, the Green Park island and the map edge, and a "Vào" button at a Place's door.
 // Buildings are only read as bounding boxes (ADR-0001), so a GLB swap needs no change here.
 import * as THREE from 'three';
 import { PLACES, MAP } from './places.js';
@@ -64,7 +64,7 @@ const box2d = (obj) => {
 export function setupWalk(city, { open, isPaused }) {
   const { scene, camera, controls, buildings, onFrame } = city;
   const player = makePlayer();
-  player.position.set(-3, 0, 7.5);
+  player.position.set(-2.5, 0, 9.6); // ring sidewalk, in front of Green Park
   player.visible = false;
   scene.add(player);
   const bounds = { minX: -MAP.width / 2, maxX: MAP.width / 2, minZ: -MAP.depth / 2, maxZ: MAP.depth / 2 };
@@ -102,7 +102,7 @@ export function setupWalk(city, { open, isPaused }) {
       controls.minDistance = 0;
       // Recomputed each time so a swapped-in GLB (ticket 08) is picked up.
       boxes = [...buildings.values()].map(box2d);
-      for (const name of [N.POND, N.FOUNTAIN]) { const o = scene.getObjectByName(name); if (o) boxes.push(box2d(o)); }
+      // The park's door is its gate: the front of the island, like a building's front door.
       doors = PLACES.filter((p) => buildings.has(p.id)).map((p) => {
         const b = box2d(buildings.get(p.id));
         return { id: p.id, x: (b.minX + b.maxX) / 2, z: b.maxZ };

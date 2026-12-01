@@ -18,7 +18,7 @@ test('valid CSV gives Words per Place, quoted commas kept', () => {
   });
 });
 
-test('shipped sample CSV has all 12 Places with at least 5 Words each', () => {
+test('shipped sample CSV has every Place with at least 5 Words each', () => {
   const csv = readFileSync(new URL('../public/vocab.csv', import.meta.url), 'utf8');
   const { places, errors } = parseVocabCsv(csv);
   assert.deepEqual(errors, []);
