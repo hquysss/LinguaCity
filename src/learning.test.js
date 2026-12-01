@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseVocabCsv } from './learning.js';
+import { parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress } from './learning.js';
 import { PLACES } from './places.js';
 
 const HEADER = 'dia_diem,tu,phien_am,nghia,cau_vi_du';
@@ -62,4 +62,79 @@ test('row with an empty or missing cell is reported with its line', () => {
   const { errors } = parseVocabCsv(csv);
   assert.equal(errors.length, 1);
   assert.equal(errors[0].line, 7);
+});
+
+// Deterministic rand (LCG) so Rounds are repeatable.
+const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+const sample = parseVocabCsv(readFileSync(new URL('../public/vocab.csv', import.meta.url), 'utf8')).places;
+
+test('Round has 5 questions, no repeated Word, 4 distinct options with exactly one correct', () => {
+  for (let s = 1; s <= 50; s++) {
+    for (const { id } of PLACES) {
+      const words = sample[id];
+      const round = makeRound(words, seeded(s));
+      assert.equal(round.length, 5);
+      assert.equal(new Set(round.map((q) => q.word.word)).size, 5);
+      for (const q of round) {
+        assert.equal(q.options.length, 4);
+        assert.equal(new Set(q.options.map((o) => o.toLowerCase())).size, 4);
+        const right = q.type === 'listen' ? q.word.meaning : q.word.word;
+        assert.equal(q.options.filter((o) => o === right).length, 1);
+        assert.equal(q.options[q.answer], right);
+      }
+    }
+  }
+});
+
+test('Round mixes both types; fill sentence hides the Word; non-verbatim Words are only listen', () => {
+  const words = [
+    { word: 'Latte', ipa: '', meaning: 'cà phê sữa', example: 'A latte, please. LATTE is my favourite.' },
+    { word: 'brew', ipa: '', meaning: 'pha', example: 'She brewed some tea.' }, // "brewed" ≠ verbatim? contains "brew" → fillable
+    { word: 'go', ipa: '', meaning: 'đi', example: 'He went home.' },
+    { word: 'buy', ipa: '', meaning: 'mua', example: 'I bought it.' },
+    { word: 'eat', ipa: '', meaning: 'ăn', example: 'We ate lunch.' },
+    { word: 'see', ipa: '', meaning: 'nhìn', example: 'I saw it.' },
+  ];
+  for (let s = 1; s <= 100; s++) {
+    const round = makeRound(words, seeded(s));
+    const types = new Set(round.map((q) => q.type));
+    assert.ok(types.has('fill') && types.has('listen'), `seed ${s}: ${[...types]}`);
+    for (const q of round.filter((q) => q.type === 'fill')) {
+      assert.ok(['Latte', 'brew'].includes(q.word.word));
+      assert.ok(!q.sentence.toLowerCase().includes(q.word.word.toLowerCase()), q.sentence);
+      assert.match(q.sentence, /____/);
+    }
+  }
+});
+
+test('Round with no fillable Word is all listen', () => {
+  const words = ['go/went', 'buy/bought', 'eat/ate', 'see/saw', 'run/ran'].map((p, i) => {
+    const [w, past] = p.split('/');
+    return { word: w, ipa: '', meaning: `nghĩa ${i}`, example: `I ${past} yesterday.` };
+  });
+  assert.deepEqual(new Set(makeRound(words, seeded(3)).map((q) => q.type)), new Set(['listen']));
+});
+
+const fakeRound = Array.from({ length: 5 }, () => ({ answer: 2 }));
+test('4/5 correct earns a Star, 3/5 does not', () => {
+  assert.deepEqual(scoreRound(fakeRound, [2, 2, 2, 2, 0]), { correct: 4, star: true });
+  assert.deepEqual(scoreRound(fakeRound, [2, 2, 2, 1, 0]), { correct: 3, star: false });
+  assert.deepEqual(scoreRound(fakeRound, [2, 2, 2, 2, 2]), { correct: 5, star: true });
+});
+
+test('Star is kept after a worse Round; reset clears all Stars', () => {
+  let p = resetProgress();
+  assert.deepEqual(p.stars, []);
+  p = recordRound(p, 'cafe', { correct: 5, star: true });
+  p = recordRound(p, 'park', { correct: 4, star: true });
+  p = recordRound(p, 'cafe', { correct: 1, star: false });
+  p = recordRound(p, 'cafe', { correct: 4, star: true });
+  assert.deepEqual(p.stars, ['cafe', 'park']);
+  assert.deepEqual(resetProgress().stars, []);
+});
+
+test('recordRound does not mutate the old progress', () => {
+  const before = resetProgress();
+  recordRound(before, 'cafe', { correct: 5, star: true });
+  assert.deepEqual(before.stars, []);
 });
