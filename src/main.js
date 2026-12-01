@@ -1,7 +1,10 @@
 import { PLACES } from './places.js';
 import { parseVocabCsv } from './learning.js';
+import { createCity } from './city.js';
 
 const $ = (id) => document.getElementById(id);
+// 3D city behind the menu; null without WebGL, then the menu alone still teaches.
+export const city = createCity($('scene'));
 const panel = $('panel');
 let wordsByPlace = {};
 let lastTrigger = null;
