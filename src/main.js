@@ -9,6 +9,7 @@ import { setupLearnBar } from './learnbar.js';
 const $ = (id) => document.getElementById(id);
 // 3D city behind the menu; null without WebGL, then the menu alone still teaches.
 export const city = createCity($('scene'));
+if (city) import('./traffic.js').then((m) => m.addTraffic(city)); // ticket 07: buses, cars, people, fountain
 // Hover glow, click/tap on a building, camera flights. Exported for later tickets (06/08/09).
 export const interaction = city && setupInteraction(city, (id) => openPlace(id));
 // ⭐ over starred buildings; call starMarkers.update() after swapping a building's model (ticket 08).
