@@ -1,6 +1,5 @@
 // The static 3D city (ticket 03), styled as a handcrafted architectural exhibition model.
-// Each Place is one Object3D in `buildings`, tagged with userData.placeId; what is inside it (code
-// blocks now, a GLB later, ADR-0001) is nobody's business.
+// Each Place is built from local geometry and tagged with userData.placeId.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -9,6 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
@@ -179,8 +179,9 @@ function signMaterial(place) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       let size = 66;
-      do g.font = `800 ${size--}px system-ui, sans-serif`; while (g.measureText(p.name.toUpperCase()).width > 440);
-      g.fillText(p.name.toUpperCase(), 256, y + rowH / 2 + 4);
+      const name = p.name.toUpperCase();
+      do g.font = `800 ${size--}px system-ui, sans-serif`; while (g.measureText(name).width > 440);
+      g.fillText(name, 256, y + rowH / 2 + 4);
     });
     signAtlas = new THREE.CanvasTexture(c);
     signAtlas.colorSpace = THREE.SRGBColorSpace;
@@ -479,7 +480,7 @@ function buildScenery(root) {
 
   // Ring road (top 0.05) with a sidewalk and curb round it; spokes (top 0.09) from the ring to each plot.
   const road = matte(C.asphalt, { vary: 0.1, bump: 0.5, scale: 6 });
-  mesh(CYL, road, [0, 0.025, 0], [RING.r1, 0.05, RING.r1], root).name = 'roundabout';
+  mesh(new THREE.CylinderGeometry(1, 1, 1, 128), road, [0, 0.025, 0], [RING.r1, 0.05, RING.r1], root).name = 'roundabout';
   mesh(annulus(RING.r1, RING.r1 + 1.2, 0.07), pavers, [0, 0, 0], undefined, root).name = 'sidewalks';
   mesh(annulus(RING.r1, RING.r1 + 0.14, 0.08), curb, [0, 0, 0], undefined, root).name = 'curbs';
   const marks = [];
@@ -515,7 +516,7 @@ function buildScenery(root) {
     [-12, 3.6], [12, 3.6], [-5.5, 11.5], [5.5, 11.5], [-4, 14.8], [4, 14.8]);
   const size = (i) => 0.8 + 0.3 * rnd(i);
   const trunks = instanced(TRUNK, matte(C.trunk, { vary: 0.1, bump: 1, scale: 8 }), spots.map(([x, z], i) => [x, 0.65 * size(i), z, 0.14, 1.3 * size(i), 0.14]));
-  trunks.name = N.TREE_TRUNKS; // hidden with the crowns when tree.glb replaces them (ticket 08)
+  trunks.name = N.TREE_TRUNKS;
   root.add(trunks);
   root.add(instanced(CROWN, FOLIAGE(), spots.map(([x, z], i) => {
     const s = size(i);
@@ -716,7 +717,7 @@ export function createCity(container) {
   // High quality adds half-resolution contact shading.
   let composer = null, ao = null;
   if (Q.ao) {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Math.min(4, renderer.capabilities.maxSamples) });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     ao = new GTAOPass(scene, camera, 1, 1);
@@ -725,6 +726,7 @@ export function createCity(container) {
     ao.blendIntensity = 0.95;
     composer.addPass(ao);
     composer.addPass(new OutputPass());
+    composer.addPass(new FXAAPass()); // smooth remaining contrast edges after AO and tone mapping
   }
 
   // The menu covers the left column (or a bottom strip on phones) and the learning panel the right side
@@ -782,7 +784,7 @@ export function createCity(container) {
   // Frame the whole model: target the board centre, back off until the board and its edge are in view.
   const corners = [];
   for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [-0.6, 4]) corners.push(new THREE.Vector3(x * (MAP.width / 2 + 0.3), y, z * (MAP.depth / 2 + 0.3)));
-  corners.push(new THREE.Vector3(0, 14, -MAP.depth / 2), new THREE.Vector3(0, -1.5, MAP.depth / 2 + 2));
+  corners.push(new THREE.Vector3(0, 14.5, -MAP.depth / 2), new THREE.Vector3(0, -1.5, MAP.depth / 2 + 2));
   const target = new THREE.Vector3(0, 3.15, 0);
   const dir = new THREE.Vector3(0, 0.45, 0.92).normalize();
   const free = { x0: -1 + (2 * inset.left) / container.clientWidth, y0: -1 + (2 * inset.bottom) / container.clientHeight };

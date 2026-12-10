@@ -1,6 +1,5 @@
 // Hover glow, click-vs-drag picking and camera flights (ticket 04). Works on any Object3D under a
-// building Group (ADR-0001): glow tints whatever materials it finds, cloned per building on first use,
-// so swapping the Group's children for a GLB later needs no change here.
+// building Group: glow tints its materials, cloned per building on first use.
 import * as THREE from 'three';
 import { prefersReducedMotion } from './dom.js';
 
@@ -34,7 +33,7 @@ export function setupInteraction(city, onPick) {
   const canvas = renderer.domElement;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const ours = new WeakSet(); // materials we cloned, so a swapped-in GLB gets cloned too
+  const ours = new WeakSet();
 
   const places = [...buildings.values()];
   function placeAt(e) {
@@ -57,7 +56,7 @@ export function setupInteraction(city, onPick) {
         const swapped = list.map((m) => {
           if (ours.has(m) || !m.emissive) return m;
           const c = m.clone();
-          c.onBeforeCompile = m.onBeforeCompile; // keep a GLB's colour grading (materials.js gradeModel)
+          c.onBeforeCompile = m.onBeforeCompile;
           c.userData.baseEmissive = m.emissive.clone();
           ours.add(c);
           return c;

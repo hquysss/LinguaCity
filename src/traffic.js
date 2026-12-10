@@ -1,11 +1,12 @@
 // Life in the city (ticket 07): buses and cars round the ring road, people on its sidewalk,
 // fountain spray. Each vehicle/person is its own Object3D named 'bus' / 'car' /
-// 'person' (userData.variant/color say which), so a GLB can later replace its children (ticket 08).
+// 'person' (userData.variant/color say which).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as N from './names.js';
 import { RING } from './places.js';
 import { matte } from './materials.js';
+import { makeFigure } from './figures.js';
 
 // --- Pure path logic: a closed loop of [x, z] waypoints, walked by distance.
 export function makeLoop(points) {
@@ -20,6 +21,14 @@ export function makeLoop(points) {
 
 /** Position on the loop `d` units from the first waypoint, and heading as rotation.y for a model facing +z. */
 export function pointAt(loop, d) {
+  if (loop.radius !== undefined) {
+    const angle = loop.direction * (d % loop.length) / loop.radius;
+    return {
+      x: loop.radius * Math.cos(angle),
+      z: -loop.radius * Math.sin(angle),
+      heading: angle + (loop.direction > 0 ? Math.PI : 0),
+    };
+  }
   const { points, cum, length } = loop;
   d = ((d % length) + length) % length;
   let i = 0;
@@ -30,16 +39,25 @@ export function pointAt(loop, d) {
   return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, heading: Math.atan2(bx - ax, bz - az) };
 }
 
-// Counter-clockwise as seen from above (right-hand traffic roundabout).
-const circle = (cx, cz, r, n = 48) =>
-  Array.from({ length: n }, (_, i) => [cx + r * Math.cos((2 * Math.PI * i) / n), cz - r * Math.sin((2 * Math.PI * i) / n)]);
+// A circular lane has an exact tangent everywhere, including the join after one lap.
+function ringTrack(radius, direction = 1) {
+  return { radius, direction, length: 2 * Math.PI * radius };
+}
 
-// The ring road round Green Park (RING.r0..r1) has two lanes; people walk the ring sidewalk both ways.
+// Centre the full footprint between concentric edges: the outside corners swing wider
+// than the side at the middle of the vehicle. Both vehicles on a lane follow the same track.
+function vehicleTrack(innerEdge, outerEdge, width, length) {
+  const middle = (innerEdge + outerEdge) / 2;
+  const inset = (length / 2) ** 2 / (4 * (middle + width / 2));
+  return ringTrack(middle - inset);
+}
+const divider = (RING.r0 + RING.r1) / 2;
+const busScale = [0.78, 0.86, 0.74];
 const LANES = {
-  inner: makeLoop(circle(0, 0, RING.r0 + 0.8)),
-  outer: makeLoop(circle(0, 0, RING.r1 - 0.8)),
+  inner: vehicleTrack(RING.r0, divider, 1.2, 2.2),
+  outer: vehicleTrack(divider, RING.r1, 1.44 * busScale[0], 4.44 * busScale[2]),
 };
-const WALKS = [circle(0, 0, RING.r1 + 0.4), circle(0, 0, RING.r1 + 0.75).reverse()].map(makeLoop);
+const WALKS = [ringTrack(RING.r1 + 0.27), ringTrack(RING.r1 + 0.77, -1)];
 
 // --- Shared geometry: one per kind, material groups so colours differ per instance.
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -59,17 +77,8 @@ const BUS = parts( // groups: body, glass, tyres, roof
   wheels(0.3, 0.62, 0.3, [-1.4, 1.4]),
   box(1.3, 0.08, 4.2, 0, 1.6, 0),
 );
-const PERSON = parts( // groups: shirt, trousers, skin
-  box(0.38, 0.42, 0.22, 0, 0.66, 0),
-  box(0.28, 0.45, 0.16, 0, 0.225, 0),
-  new THREE.IcosahedronGeometry(0.15, 0).translate(0, 1.02, 0),
-);
-
 const mat = (color, extra) => matte(color, { vary: 0.04, bump: 0.15, rough: 0.8, ...extra });
 const GLASS = mat('#5d6f77', { rough: 0.45 }), TYRE = mat('#2d2f31', { rough: 0.9 }), WHITE = mat('#faf6ed');
-const SKINS = ['#e3bf94', '#cfa47a', '#a97c55', '#efd2b4'];
-const SHIRTS = ['#d45248', '#447dba', '#dd8748', '#3b9386', '#855eaa', '#e4b83f', '#ce6885', '#5d9c65'];
-
 function agent(name, geo, materials, userData) {
   const g = new THREE.Group();
   g.name = name;
@@ -87,19 +96,32 @@ export function addTraffic(city) {
   const shadows = city.quality === 'high';
   const movers = []; // { obj, loop, d, speed, walk }
 
-  const spawn = (obj, loop, d, speed, walk = false) => {
+  function placeMover({ obj, loop, d, pose }) {
+    const p = pointAt(loop, d);
+    obj.position.set(p.x, pose ? 0.07 : 0.05, p.z);
+    obj.rotation.y = p.heading;
+    pose?.(d * 7.5);
+  }
+  const spawn = (obj, loop, d, speed, pose) => {
     obj.traverse((o) => { if (o.isMesh) o.castShadow = shadows; });
     scene.add(obj);
-    movers.push({ obj, loop, d, speed, walk });
+    const mover = { obj, loop, d, speed, pose };
+    placeMover(mover);
+    movers.push(mover);
     return obj;
   };
   const car = (color) => agent(N.CAR, CAR, [mat(color), GLASS, TYRE], { color });
+  const bus = (variant, color) => {
+    const obj = agent(N.BUS, BUS, [mat(color), GLASS, TYRE, WHITE], { variant });
+    obj.scale.set(...busScale);
+    return obj;
+  };
   // Same speed per lane, evenly spaced, so nobody catches up.
   const { inner, outer } = LANES;
   const vehicles = [
-    spawn(agent(N.BUS, BUS, [mat('#ecb52f'), GLASS, TYRE, WHITE], { variant: 'school' }), outer, 0, 3),
+    spawn(bus('school', '#ecb52f'), outer, 0, 3),
     spawn(car('#4386bc'), outer, outer.length / 4, 3),
-    spawn(agent(N.BUS, BUS, [mat('#386fb2'), GLASS, TYRE, WHITE], { variant: 'city' }), outer, outer.length / 2, 3),
+    spawn(bus('city', '#386fb2'), outer, outer.length / 2, 3),
     spawn(car('#f7f2e7'), outer, (outer.length * 3) / 4, 3),
     spawn(car('#c54c43'), inner, 0, 2.4),
     spawn(car('#6a9e4a'), inner, inner.length / 3, 2.4),
@@ -108,8 +130,8 @@ export function addTraffic(city) {
   let n = 0;
   const people = WALKS.flatMap((loop) => [0, 0.5].map((f) => {
     const i = n++;
-    const p = agent(N.PERSON, PERSON, [mat(SHIRTS[i % SHIRTS.length], { rough: 0.9 }), mat('#3e4752', { rough: 0.9 }), mat(SKINS[i % SKINS.length], { rough: 0.8 })], {});
-    return spawn(p, loop, loop.length * (f + 0.13 * (i % 3)), 0.7 + 0.1 * (i % 3), true);
+    const { root, pose } = makeFigure({ index: i, shadows });
+    return spawn(root, loop, loop.length * (f + 0.13 * (i % 3)), 0.7 + 0.1 * (i % 3), pose);
   }));
 
   // Fountain: pulsing spray cone plus droplets arcing from the top into the basin.
@@ -118,7 +140,6 @@ export function addTraffic(city) {
   const DROPS = 24;
   const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.06, 0), new THREE.MeshStandardMaterial({ color: '#dcebee', roughness: 0.15, transparent: true, opacity: 0.7 }), DROPS);
   drops.frustumCulled = false; // matrices change every frame
-  drops.userData.keep = true; // survives a fountain GLB swap (models.js)
   fountain?.add(drops);
   const dm = new THREE.Matrix4();
 
@@ -128,9 +149,7 @@ export function addTraffic(city) {
     t += dt;
     for (const m of movers) {
       m.d += m.speed * dt;
-      const p = pointAt(m.loop, m.d);
-      m.obj.position.set(p.x, m.walk ? 0.03 + Math.abs(Math.sin(m.d * 6)) * 0.05 : 0.05, p.z);
-      m.obj.rotation.y = p.heading;
+      placeMover(m);
     }
     if (spray) {
       spray.scale.y = 0.9 * (1 + 0.12 * Math.sin(t * 5));
