@@ -1,48 +1,18 @@
 import { PLACES } from './places.js';
 import { parseVocabCsv } from './learning.js';
-import { createCity } from './city.js';
 import { setupMinigame } from './minigame.js';
-import { setupInteraction } from './interaction.js';
-import { setupWalk } from './walk.js';
-import { setupStarMarkers } from './stars3d.js';
 import { setupLearnBar } from './learnbar.js';
 import { getProgress } from './progress.js';
 import { $, esc } from './dom.js';
 
-// 3D city behind the menu; null without WebGL, then the menu alone still teaches.
-export const city = createCity($('scene'));
-if (city) {
-  import('./traffic.js').then((m) => m.addTraffic(city)) // ticket 07: buses, cars, people, fountain
-    .then(() => import('./models.js')).then((m) => m.loadModels(city)) // ticket 08: GLBs from public/models/
-    .then(() => starMarkers.update()) // star height follows the swapped-in model
-    .catch((err) => console.error('Xe cộ / model GLB không tải được, thành phố vẫn dùng được:', err));
-}
-// Graphics quality (city.js QUALITY): saved per browser, applied on reload.
-const qualitySelect = $('quality');
-if (city) {
-  qualitySelect.value = city.quality;
-  qualitySelect.addEventListener('change', () => {
-    const url = new URL(location.href);
-    try {
-      localStorage.setItem('lc-quality', qualitySelect.value);
-      url.searchParams.delete('quality');
-    } catch {
-      url.searchParams.set('quality', qualitySelect.value);
-    }
-    if (url.href === location.href) location.reload();
-    else location.replace(url.href);
-  });
-} else qualitySelect.closest('label').hidden = true;
-// Hover glow, click/tap on a building, camera flights.
-export const interaction = city && setupInteraction(city, (id) => openPlace(id));
-// ⭐ over starred buildings; call starMarkers.update() after swapping a building's model (ticket 08).
-export const starMarkers = city && setupStarMarkers(city);
+const vocabulary = loadVocabulary();
+
+// Keep learning available while the 3D modules download, including on slow connections.
+export let city = null, interaction = null, walk = null, starMarkers = null;
 const panel = $('panel');
-/** The one place that says whether the learning panel shows. */
 const isPanelOpen = () => panel.classList.contains('open');
-// Walk mode (toggle, character, follow camera, "Vào" at doors); the open panel pauses it.
-export const walk = city && setupWalk(city, { open: (id) => openPlace(id), isPaused: isPanelOpen });
-let wordsByPlace = {};
+
+let currentWords = [];
 let lastTrigger = null;
 let currentPlaceId = null;
 
@@ -73,7 +43,9 @@ for (const place of PLACES) {
   btn.type = 'button';
   btn.dataset.place = place.id;
   btn.style.setProperty('--place-color', place.color);
-  btn.innerHTML = `<span aria-hidden="true">${place.icon}</span> ${place.name}`;
+  btn.setAttribute('aria-haspopup', 'dialog');
+  btn.innerHTML = `<span class="place-icon" aria-hidden="true">${place.icon}</span>
+    <span class="place-label"><strong lang="en">${place.name}</strong><small>${place.topic}</small></span>`;
   btn.addEventListener('click', () => openPlace(place.id, btn));
   li.append(btn);
   list.append(li);
@@ -104,11 +76,11 @@ document.addEventListener('progresschange', renderPanelStar);
 let flightSeq = 0;
 async function openPlace(id, trigger = null) {
   const seq = ++flightSeq;
-  await interaction?.flyTo(id);
-  if (seq === flightSeq) showPanel(id, trigger); // not cancelled by Esc or another pick mid-flight
+  const [places] = await Promise.all([vocabulary, interaction?.flyTo(id)]);
+  if (seq === flightSeq) showPanel(id, trigger, places[id] ?? []); // not cancelled by Esc or another pick mid-flight
 }
 
-function showPanel(id, trigger) {
+function showPanel(id, trigger, words) {
   const place = PLACES.find((p) => p.id === id);
   currentPlaceId = id;
   lastTrigger = trigger;
@@ -117,7 +89,7 @@ function showPanel(id, trigger) {
   $('panel-topic').textContent = place.topic;
   renderPanelStar();
   panel.style.setProperty('--place-color', place.color);
-  const words = wordsByPlace[id] ?? [];
+  currentWords = words;
   $('word-list').innerHTML = words.length
     ? words.map((w, i) => `
       <li>
@@ -133,6 +105,10 @@ function showPanel(id, trigger) {
     : '<li class="empty">Địa điểm này chưa có Từ.</li>';
   minigame.open(id, words);
   panel.classList.add('open');
+  list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  list.querySelector(`[data-place="${id}"]`).setAttribute('aria-current', 'location');
+  panel.scrollTop = 0;
+  city?.setLearningOpen(true);
   learnBar.open(id);
   panel.setAttribute('aria-hidden', 'false');
   $('panel-close').focus();
@@ -143,6 +119,8 @@ function closePanel() {
   interaction?.flyBack();
   if (!isPanelOpen()) return;
   panel.classList.remove('open');
+  list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  city?.setLearningOpen(false);
   panel.setAttribute('aria-hidden', 'true');
   window.speechSynthesis?.cancel();
   // Back to the menu button that opened it; else (building click, "Vào", or walking, where keys inside
@@ -165,7 +143,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel
 $('word-list').addEventListener('click', (e) => {
   const btn = e.target.closest('.speak');
   if (!btn || !enVoice) return;
-  const w = wordsByPlace[currentPlaceId][btn.dataset.i];
+  const w = currentWords[btn.dataset.i];
   speak(btn.dataset.what === 'word' ? w.word : w.example);
 });
 
@@ -177,12 +155,36 @@ function showErrors(errors) {
   box.hidden = false;
 }
 
-try {
-  const res = await fetch(`${import.meta.env.BASE_URL}vocab.csv`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const { places, errors } = parseVocabCsv(await res.text());
-  wordsByPlace = places;
-  if (errors.length) showErrors(errors);
-} catch (err) {
-  showErrors([{ message: `Không tải được vocab.csv (${err.message}).` }]);
+async function loadVocabulary() {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}vocab.csv`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { places, errors } = parseVocabCsv(await res.text());
+    if (errors.length) showErrors(errors);
+    return places;
+  } catch (err) {
+    showErrors([{ message: `Không tải được vocab.csv (${err.message}).` }]);
+    return {};
+  }
 }
+
+import('./exploration.js').then(({ setupExploration }) => {
+  const view = setupExploration($('scene'), openPlace, isPanelOpen);
+  if (!view) return;
+  ({ city, interaction, walk, starMarkers } = view);
+  city.setLearningOpen(isPanelOpen());
+  const quality = $('quality');
+  quality.value = city.quality;
+  quality.closest('label').hidden = false;
+  quality.addEventListener('change', () => {
+    const url = new URL(location.href);
+    try {
+      localStorage.setItem('lc-quality', quality.value);
+      url.searchParams.delete('quality');
+    } catch {
+      url.searchParams.set('quality', quality.value);
+    }
+    if (url.href === location.href) location.reload();
+    else location.replace(url.href);
+  });
+}).catch((err) => console.error('Không tải được bản đồ 3D:', err));

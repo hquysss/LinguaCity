@@ -733,6 +733,8 @@ export function createCity(container) {
   const inset = { left: 0, right: 0, bottom: 0 };
   let menuRect = null, panelOpen = false;
   const panel = document.getElementById('panel');
+  const menu = document.getElementById('menu');
+  let targetInset;
   function wanted() {
     const { clientWidth: w, clientHeight: h } = container;
     const out = { left: 0, right: 0, bottom: 0 };
@@ -760,17 +762,16 @@ export function createCity(container) {
   }
   function resize() {
     sizeBuffers();
-    menuRect = document.getElementById('menu')?.getBoundingClientRect();
-    Object.assign(inset, wanted());
+    menuRect = menu.getBoundingClientRect();
+    targetInset = wanted();
+    Object.assign(inset, targetInset);
     applyOffset();
   }
   function easeOffset(dt) {
-    panelOpen = !!panel?.classList.contains('open');
-    const want = wanted();
     let moved = false, k;
     for (const key in inset) {
-      const d = want[key] - inset[key];
-      if (Math.abs(d) < 0.5) { if (d) { inset[key] = want[key]; moved = true; } continue; }
+      const d = targetInset[key] - inset[key];
+      if (Math.abs(d) < 0.5) { if (d) { inset[key] = targetInset[key]; moved = true; } continue; }
       k ??= prefersReducedMotion() ? 1 : 1 - Math.exp(-dt * 7);
       inset[key] += d * k;
       moved = true;
@@ -791,6 +792,10 @@ export function createCity(container) {
   camera.position.copy(target).addScaledVector(dir, dist);
   controls.update();
   addEventListener('resize', resize);
+  new ResizeObserver(() => {
+    menuRect = menu.getBoundingClientRect();
+    targetInset = wanted();
+  }).observe(menu);
 
   // Step down after sustained slow frames. A single shader compile or a background
   // tab resuming must not resize the drawing buffer. Keep text and UI at native DPI.
@@ -804,10 +809,20 @@ export function createCity(container) {
     renderer.setPixelRatio(Math.max(0.7, ratio * 0.8));
     sizeBuffers();
   }
-  const ticks = [adaptResolution, tickWater, easeOffset];
-  const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
-    const dt = clock.getDelta();
+  const ticks = [tickWater, easeOffset];
+  const readingInterval = 1000 / 20;
+  let lastFrame = null;
+  document.addEventListener('visibilitychange', () => {
+    lastFrame = null;
+    slowFrames = 0;
+  });
+  renderer.setAnimationLoop((now) => {
+    if (document.hidden) return;
+    const elapsed = lastFrame === null ? 0 : now - lastFrame;
+    if (panelOpen && lastFrame !== null && elapsed < readingInterval - 0.5) return;
+    lastFrame = now;
+    const dt = Math.min(elapsed / 1000, 0.1);
+    if (!panelOpen) adaptResolution(dt);
     controls.update();
     for (const fn of ticks) fn(dt);
     if (composer) composer.render(dt);
@@ -816,6 +831,12 @@ export function createCity(container) {
 
   return {
     scene, camera, renderer, controls, buildings, quality,
+    setLearningOpen(open) {
+      panelOpen = open;
+      slowFrames = 0;
+      lastFrame = null;
+      targetInset = wanted();
+    },
     refreshShadows() { sun.shadow.needsUpdate = true; },
     onFrame: (fn) => ticks.push(fn),
   };
