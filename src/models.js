@@ -121,6 +121,7 @@ function plantTrees(scene, src, shadows, crowns, trunks) {
 export async function loadModels(city) {
   const { scene, buildings, renderer } = city;
   const shadows = renderer.shadowMap.enabled;
+  const movingShadows = city.quality === 'high';
   const named = (name) => { const out = []; scene.traverse((o) => { if (o.name === name) out.push(o); }); return out; };
   // Collect targets before swapping: GLB nodes may carry any name.
   const targets = {
@@ -134,12 +135,13 @@ export async function loadModels(city) {
   for (const [id, g] of buildings) if (glb[id]) swap(g, glb[id], shadows, TURN[id]);
   for (const g of targets.buses) {
     const src = glb[`bus-${g.userData.variant}`];
-    if (src) swap(g, src, shadows, TURN[`bus-${g.userData.variant}`]);
+    if (src) swap(g, src, movingShadows, TURN[`bus-${g.userData.variant}`]);
   }
   const cars = CARS.filter((n) => glb[n]);
-  if (cars.length) targets[N.CAR].forEach((g, i) => { const n = cars[i % cars.length]; swap(g, glb[n], shadows, TURN[n]); });
+  if (cars.length) targets[N.CAR].forEach((g, i) => { const n = cars[i % cars.length]; swap(g, glb[n], movingShadows, TURN[n]); });
   for (const name of [N.PERSON, N.FOUNTAIN, N.PLAYER]) {
-    if (glb[name]) for (const g of targets[name]) swap(g, glb[name], shadows, TURN[name]);
+    if (glb[name]) for (const g of targets[name]) swap(g, glb[name], name === N.FOUNTAIN ? shadows : movingShadows, TURN[name]);
   }
   if (glb.tree) plantTrees(scene, glb.tree, shadows, targets.crowns, targets.trunks);
+  city.refreshShadows();
 }

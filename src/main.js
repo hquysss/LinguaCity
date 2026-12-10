@@ -22,8 +22,15 @@ const qualitySelect = $('quality');
 if (city) {
   qualitySelect.value = city.quality;
   qualitySelect.addEventListener('change', () => {
-    try { localStorage.setItem('lc-quality', qualitySelect.value); } catch { /* storage blocked */ }
-    location.reload();
+    const url = new URL(location.href);
+    try {
+      localStorage.setItem('lc-quality', qualitySelect.value);
+      url.searchParams.delete('quality');
+    } catch {
+      url.searchParams.set('quality', qualitySelect.value);
+    }
+    if (url.href === location.href) location.reload();
+    else location.replace(url.href);
   });
 } else qualitySelect.closest('label').hidden = true;
 // Hover glow, click/tap on a building, camera flights.

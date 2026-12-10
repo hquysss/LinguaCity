@@ -83,8 +83,8 @@ function agent(name, geo, materials, userData) {
  * @returns {{ vehicles: THREE.Object3D[], people: THREE.Object3D[] }}
  */
 export function addTraffic(city) {
-  const { scene, renderer } = city;
-  const shadows = renderer.shadowMap.enabled;
+  const { scene } = city;
+  const shadows = city.quality === 'high';
   const movers = []; // { obj, loop, d, speed, walk }
 
   const spawn = (obj, loop, d, speed, walk = false) => {

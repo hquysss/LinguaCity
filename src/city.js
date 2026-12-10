@@ -10,6 +10,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
 import * as N from './names.js';
 import { matte, MatteMaterial, waterMaterial, tickWater } from './materials.js';
@@ -21,7 +22,7 @@ import { prefersReducedMotion } from './dom.js';
 const STYLE = {
   school: { w: 7.5, d: 5, h: 5.2, roof: 'gable', roofColor: '#c04c35', clock: true },
   hospital: { w: 6.5, d: 5, h: 6, roof: 'flat', wallColor: '#ecf3f7', cross: true },
-  supermarket: { w: 7.5, d: 5, h: 4, roof: 'flat', wallColor: '#fff2d8', awning: true },
+  supermarket: { w: 7.5, d: 5, h: 4, roof: 'gable', roofColor: '#c94a35', wallColor: '#f4d58c', awning: true },
   library: { w: 6.5, d: 5, h: 4.5, roof: 'gable', wallColor: '#fff2d8', roofColor: '#3264ad', book: true },
   cafe: { w: 5.5, d: 4.5, h: 3.8, roof: 'gable', wallColor: '#edb95c', roofColor: '#a25133', awning: true, cup: true },
 };
@@ -33,21 +34,21 @@ const FOUNTAIN_Z = -1; // fountain towards the back of the island, sign and gate
 const C = {
   trim: '#fcf6e9', stone: '#c3c7c8', wood: '#6e4d36', glass: '#55686f', roofTile: '#bf5139',
   flatRoof: '#929ca3', grass: '#68a741', lawn: '#77b748', pave: '#d3d6d4', curb: '#e7e8e5',
-  asphalt: '#454b54', paint: '#ffffff', iron: '#3e4441', plinth: '#654430', trunk: '#745035',
+  asphalt: '#454b54', paint: '#ffffff', iron: '#3e4441', plinth: '#bc8958', trunk: '#745035',
 };
 
 // --- Graphics quality: low (no shadows/AO), medium, high. Saved per browser; ?quality= overrides.
 export const QUALITY = {
   low: { shadows: 0, ao: false, pixelRatio: 1 },
-  medium: { shadows: 2048, ao: true, pixelRatio: 1.25 },
-  high: { shadows: 4096, ao: true, pixelRatio: 2 },
+  medium: { shadows: 1024, ao: false, pixelRatio: 1.25 },
+  high: { shadows: 2048, ao: true, pixelRatio: 1.5 },
 };
 function pickQuality() {
   let q = new URLSearchParams(location.search).get('quality');
   try { q ??= localStorage.getItem('lc-quality'); } catch { /* storage blocked */ }
-  if (QUALITY[q]) return q;
+  if (Object.hasOwn(QUALITY, q)) return q;
   const coarse = matchMedia('(pointer: coarse)').matches;
-  return coarse || (navigator.hardwareConcurrency ?? 4) < 4 ? 'low' : 'high';
+  return coarse || (navigator.hardwareConcurrency ?? 4) < 4 ? 'low' : 'medium';
 }
 
 // --- Shared geometries
@@ -62,7 +63,7 @@ const PRISM = (() => {
 const rboxes = new Map();
 const rbox = (w, h, d, r = 0.05) => {
   const key = [w, h, d, r].join();
-  if (!rboxes.has(key)) rboxes.set(key, new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2)));
+  if (!rboxes.has(key)) rboxes.set(key, new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2, h / 2, d / 2)));
   return rboxes.get(key);
 };
 const flat = (g) => (g.index ? g.toNonIndexed() : g);
@@ -115,6 +116,30 @@ function mesh(geo, material, [x, y, z], [sx, sy, sz] = [1, 1, 1], parent) {
   parent?.add(m);
   return m;
 }
+// Batch fixed pieces within their owner. Named props, instanced foliage, signs and
+// movers retain their identity for picking, model swaps and animation.
+function batchScenery(group) {
+  const batches = new Map();
+  for (const part of group.children) {
+    if (!part.isMesh || part.isInstancedMesh || part.name || part.children.length ||
+        Array.isArray(part.material) || part.material.transparent) continue;
+    if (!batches.has(part.material)) batches.set(part.material, []);
+    batches.get(part.material).push(part);
+  }
+  for (const [material, pieces] of batches) {
+    if (pieces.length < 2) continue;
+    const geometries = pieces.map((part) => {
+      part.updateMatrix();
+      const geometry = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+      return geometry.applyMatrix4(part.matrix);
+    });
+    const geometry = mergeGeometries(geometries);
+    if (geometry) {
+      group.remove(...pieces);
+      group.add(new THREE.Mesh(geometry, material));
+    }
+  }
+}
 // A flat slab whose top sits at height `top`.
 const slab = (material, x, z, w, d, top, parent, t = 0.04) => mesh(BOX, material, [x, top - t / 2, z], [w, t, d], parent);
 
@@ -154,8 +179,8 @@ function signMaterial(place) {
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       let size = 66;
-      do g.font = `600 ${size--}px Georgia, 'Times New Roman', serif`; while (g.measureText(p.name).width > 440);
-      g.fillText(p.name, 256, y + rowH / 2 + 4);
+      do g.font = `800 ${size--}px system-ui, sans-serif`; while (g.measureText(p.name.toUpperCase()).width > 440);
+      g.fillText(p.name.toUpperCase(), 256, y + rowH / 2 + 4);
     });
     signAtlas = new THREE.CanvasTexture(c);
     signAtlas.colorSpace = THREE.SRGBColorSpace;
@@ -337,6 +362,18 @@ function buildPlace(place) {
     mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 16), cup, [0.5, y0 + 0.4, 0], undefined, g);
   }
 
+  if (place.id === 'supermarket') {
+    const fruit = [];
+    for (const side of [-1, 1]) {
+      const x = side * 2.2;
+      mesh(rbox(1.7, 0.54, 0.82), wood, [x, 0.27, front + 0.56], undefined, g);
+      for (let i = 0; i < 10; i++) {
+        fruit.push([x - 0.62 + (i % 5) * 0.31, 0.59, front + 0.39 + Math.floor(i / 5) * 0.33,
+          0.19, 0.17, 0.19, i, side < 0 ? '#e68530' : '#8ab746']);
+      }
+    }
+    g.add(instanced(ROCK, matte('#ffffff'), fruit));
+  }
   addSign(g, place, Math.min(s.w * 0.95, 5.2), s.h - 0.7, front + 0.12);
   return g;
 }
@@ -409,7 +446,7 @@ function buildPark(place) {
 
   // Small wooden sign over the gate.
   for (const x of [-0.95, 0.95]) mesh(BOX, wood, [x, TOP + 0.75, R - 0.4], [0.1, 1.5, 0.1], g);
-  addSign(g, place, 2.2, TOP + 1.3, R - 0.4);
+  addSign(g, place, 3.4, TOP + 1.46, R - 0.4);
   return g;
 }
 
@@ -433,7 +470,7 @@ function buildScenery(root) {
 
   // Exhibition plinth: walnut base on a darker foot, the model board on top.
   mesh(rbox(W + 0.6, 1.4, D + 0.6, 0.12), matte(C.plinth, { pattern: 'planks', vary: 0.12, bump: 0.4, scale: 3 }), [0, -0.72, 0], undefined, root);
-  mesh(rbox(W + 1.6, 0.35, D + 1.6, 0.1), matte('#3b2c22', { vary: 0.06 }), [0, -1.55, 0], undefined, root);
+  mesh(rbox(W + 1.6, 0.35, D + 1.6, 0.1), matte('#996f49', { vary: 0.06 }), [0, -1.55, 0], undefined, root);
   slab(grass, 0, 0, W, D, 0.02, root, 0.06);
 
   // Raised pavement plot under each building, a little deeper in front for the street furniture.
@@ -549,13 +586,13 @@ function buildScenery(root) {
   // Skyline backdrop: flat cardboard towers in blues and greys along the back edge, windows on the front row.
   const towers = [], windows = [];
   const zb = -D / 2 + 0.1;
-  for (const [layer, z, hMin, hVar, cols] of [[0, zb, 5, 3, SKY_BACK], [1, zb + 0.3, 3, 2.5, SKY_FRONT]]) {
+  for (const [layer, z, hMin, hVar, cols] of [[0, zb, 6.2, 5.7, SKY_BACK], [1, zb + 0.3, 3, 2.5, SKY_FRONT]]) {
     let x = -W / 2 + 0.2, i = layer * 40;
     while (x < W / 2 - 0.5) {
       const w = Math.min(1.8 + 1.8 * rnd(i), W / 2 - 0.2 - x), h = hMin + hVar * rnd(i + 17);
       towers.push([x + w / 2, h / 2, z, w, h, 0.1, 0, pick(cols, i)]);
-      if (layer) {
-        for (let wy = 0.9; wy < h - 0.5; wy += 0.8) for (let wx = -w / 2 + 0.45; wx < w / 2 - 0.3; wx += 0.6) windows.push([x + w / 2 + wx, wy, z + 0.06, 0.28, 0.4, 0.02]);
+      for (let wy = 0.9; wy < h - 0.5; wy += 0.8) {
+        for (let wx = -w / 2 + 0.45; wx < w / 2 - 0.3; wx += 0.6) windows.push([x + w / 2 + wx, wy, z + 0.06, 0.28, 0.4, 0.02]);
       }
       x += w + (layer ? 0.4 + 0.6 * rnd(i + 5) : 0.05);
       i++;
@@ -564,7 +601,7 @@ function buildScenery(root) {
   root.add(instanced(BOX, matte('#ffffff', { vary: 0.05, bump: 0.2, scale: 3 }), towers, 'skyline'));
   root.add(instanced(BOX, matte('#e6ecef', { vary: 0.04, bump: 0.1 }), windows, 'skyline-windows'));
 }
-const SKY_BACK = ['#b9c6d2', '#c3ccd4', '#aebccb', '#c8d0d8'];
+const SKY_BACK = ['#729bc9', '#98bad6', '#8eaac9', '#7299c0'];
 const SKY_FRONT = ['#7f98b2', '#8e9aa6', '#6f8aa6', '#9aa7b3', '#86a0b8'];
 const GREENS = ['#438f3a', '#559b3b', '#34783c', '#70a847', '#4b8536'];
 const BUSH_GREENS = ['#387e39', '#4a9140', '#2e703c'];
@@ -593,14 +630,14 @@ function fitDistance(camera, target, dir, corners, free) {
  * @returns {{ scene, camera, renderer, controls, buildings: Map<string, THREE.Object3D>, quality: string, onFrame(fn: (dt:number)=>void): void } | null}
  */
 export function createCity(container) {
+  const quality = pickQuality();
+  const Q = QUALITY[quality];
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer = new THREE.WebGLRenderer({ antialias: quality === 'medium', powerPreference: 'high-performance' });
   } catch {
     return null;
   }
-  const quality = pickQuality();
-  const Q = QUALITY[quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
@@ -613,23 +650,30 @@ export function createCity(container) {
   bg.width = 2; bg.height = 256;
   const bgc = bg.getContext('2d');
   const grad = bgc.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#a9d7f6');
-  grad.addColorStop(1, '#e2f3fc');
+  grad.addColorStop(0, '#ead9c8');
+  grad.addColorStop(1, '#fff6e6');
   bgc.fillStyle = grad;
   bgc.fillRect(0, 0, 2, 256);
   scene.background = new THREE.CanvasTexture(bg);
   scene.background.colorSpace = THREE.SRGBColorSpace;
 
   // Daylight: a light studio fill, a sky/ground hemisphere and a warm sun for clear, soft shadows.
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.22;
-  pmrem.dispose();
-  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', 0.32));
+  if (quality !== 'low') {
+    const room = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(room, 0.04).texture;
+    scene.environmentIntensity = 0.22;
+    room.dispose();
+    pmrem.dispose();
+  }
+  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', quality === 'low' ? 0.75 : 0.32));
   const sun = new THREE.DirectionalLight('#fff1dc', 3.3);
   sun.position.set(24, 28, 16);
   if (Q.shadows) {
     sun.castShadow = true;
+    // At medium quality only the stationary model casts shadows.
+    sun.shadow.autoUpdate = quality === 'high';
+    sun.shadow.needsUpdate = true;
     sun.shadow.mapSize.set(Q.shadows, Q.shadows);
     Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 26, bottom: -26, near: 1, far: 100 });
     sun.shadow.bias = -0.0004;
@@ -639,9 +683,17 @@ export function createCity(container) {
   scene.add(sun);
 
   buildScenery(scene);
+  batchScenery(scene);
+  addExhibition(scene, MAP.depth);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(350, 350), new THREE.MeshLambertMaterial({ color: '#e7c9a6' }));
+  table.rotation.x = -Math.PI / 2;
+  table.position.y = -1.73;
+  table.name = 'tabletop';
+  scene.add(table);
   const buildings = new Map();
   for (const place of PLACES) {
     const b = buildPlace(place);
+    batchScenery(b);
     buildings.set(place.id, b);
     scene.add(b);
   }
@@ -649,7 +701,7 @@ export function createCity(container) {
     scene.traverse((o) => {
       if (!o.isMesh) return;
       o.receiveShadow = true;
-      o.castShadow = !['sidewalks', 'curbs', 'flowers', 'markings', 'skyline-windows'].includes(o.name) && !o.material.transparent;
+      o.castShadow = !['tabletop', 'sidewalks', 'curbs', 'flowers', 'markings', 'skyline-windows'].includes(o.name) && !o.material.transparent;
     });
   }
 
@@ -661,15 +713,15 @@ export function createCity(container) {
   controls.maxPolarAngle = 1.25; // never below the horizon
   controls.minDistance = 14;
 
-  // Post-processing (medium/high): MSAA scene → ground-truth AO → tone mapping + sRGB.
+  // High quality adds half-resolution contact shading.
   let composer = null, ao = null;
   if (Q.ao) {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 0 });
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     ao = new GTAOPass(scene, camera, 1, 1);
-    ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.1, samples: quality === 'high' ? 16 : 8 });
-    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 16 });
+    ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.1, samples: 8 });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 });
     ao.blendIntensity = 0.95;
     composer.addPass(ao);
     composer.addPass(new OutputPass());
@@ -698,11 +750,16 @@ export function createCity(container) {
     camera.setViewOffset(fullW, fullH, dx < 0 ? -dx : 0, inset.bottom, w, h);
     camera.updateProjectionMatrix();
   }
-  function resize() {
+  function sizeBuffers() {
     const { clientWidth: w, clientHeight: h } = container;
     renderer.setSize(w, h);
     composer?.setPixelRatio(renderer.getPixelRatio());
     composer?.setSize(w, h);
+    const halfRatio = renderer.getPixelRatio() / 2;
+    ao?.setSize(Math.max(1, Math.round(w * halfRatio)), Math.max(1, Math.round(h * halfRatio)));
+  }
+  function resize() {
+    sizeBuffers();
     menuRect = document.getElementById('menu')?.getBoundingClientRect();
     Object.assign(inset, wanted());
     applyOffset();
@@ -724,8 +781,9 @@ export function createCity(container) {
   // Frame the whole model: target the board centre, back off until the board and its edge are in view.
   const corners = [];
   for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [-0.6, 4]) corners.push(new THREE.Vector3(x * (MAP.width / 2 + 0.3), y, z * (MAP.depth / 2 + 0.3)));
-  const target = new THREE.Vector3(0, 0, 0.5);
-  const dir = new THREE.Vector3(0, 0.72, 0.7).normalize();
+  corners.push(new THREE.Vector3(0, 14, -MAP.depth / 2), new THREE.Vector3(0, -1.5, MAP.depth / 2 + 2));
+  const target = new THREE.Vector3(0, 3.15, 0);
+  const dir = new THREE.Vector3(0, 0.45, 0.92).normalize();
   const free = { x0: -1 + (2 * inset.left) / container.clientWidth, y0: -1 + (2 * inset.bottom) / container.clientHeight };
   const dist = fitDistance(camera, target, dir, corners, free);
   controls.target.copy(target);
@@ -734,7 +792,19 @@ export function createCity(container) {
   controls.update();
   addEventListener('resize', resize);
 
-  const ticks = [tickWater, easeOffset];
+  // Step down after sustained slow frames. A single shader compile or a background
+  // tab resuming must not resize the drawing buffer. Keep text and UI at native DPI.
+  let slowFrames = 0;
+  function adaptResolution(dt) {
+    slowFrames = dt > 1 / 32 ? slowFrames + 1 : 0;
+    if (slowFrames < 12) return;
+    slowFrames = 0;
+    const ratio = renderer.getPixelRatio();
+    if (ratio <= 0.7) return;
+    renderer.setPixelRatio(Math.max(0.7, ratio * 0.8));
+    sizeBuffers();
+  }
+  const ticks = [adaptResolution, tickWater, easeOffset];
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
@@ -744,5 +814,9 @@ export function createCity(container) {
     else renderer.render(scene, camera);
   });
 
-  return { scene, camera, renderer, controls, buildings, quality, onFrame: (fn) => ticks.push(fn) };
+  return {
+    scene, camera, renderer, controls, buildings, quality,
+    refreshShadows() { sun.shadow.needsUpdate = true; },
+    onFrame: (fn) => ticks.push(fn),
+  };
 }

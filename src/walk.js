@@ -37,11 +37,11 @@ const DOOR_RANGE = 2.2;
 const FOLLOW = new THREE.Vector3(0, 7, 10); // camera offset from the player, behind on +z like the overview
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
-function makePlayer() {
+function makePlayer(castShadow) {
   const g = new THREE.Group();
   g.name = N.PLAYER;
   const m = (c) => matte(c, { vary: 0.04, bump: 0.2, rough: 0.8 });
-  const part = (geo, mat, y, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(0, y, z); o.castShadow = true; g.add(o); };
+  const part = (geo, mat, y, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(0, y, z); o.castShadow = castShadow; g.add(o); };
   part(new THREE.CylinderGeometry(0.32, 0.38, 0.9, 12), m('#4f7d93'), 0.75);
   part(new THREE.SphereGeometry(0.3, 16, 12), m('#e8c6a0'), 1.5);
   part(new THREE.BoxGeometry(0.5, 0.35, 0.3), m('#b8605a'), 0.95, -0.3); // backpack: shows which way it faces
@@ -63,7 +63,7 @@ const box2d = (obj) => {
  */
 export function setupWalk(city, { open, isPaused }) {
   const { scene, camera, controls, buildings, onFrame } = city;
-  const player = makePlayer();
+  const player = makePlayer(city.quality === 'high');
   player.position.set(-2.5, 0, 9.6); // ring sidewalk, in front of Green Park
   player.visible = false;
   scene.add(player);
