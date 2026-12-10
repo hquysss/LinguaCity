@@ -1,5 +1,5 @@
 // A floating ⭐ above each starred building (ticket 06). The marker is a child Sprite named STAR of
-// the building Group, apart from its visual children, so a GLB swap (ticket 08) can leave it alone.
+// the building Group.
 import * as THREE from 'three';
 import { getProgress } from './progress.js';
 import { prefersReducedMotion } from './dom.js';

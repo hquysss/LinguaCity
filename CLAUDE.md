@@ -16,7 +16,7 @@ Lingua City: thành phố 3D (Vite + Three.js, JS thuần, không có máy chủ
 
 - **Bộ máy học** (`src/learning.js`): module thuần, không đụng DOM hay Three.js — đọc CSV từ vựng, tạo Lượt chơi, chấm điểm, cập nhật Sao. Đây là chỗ duy nhất có test tự động; phần 3D và giao diện kiểm tra bằng tay trên trình duyệt.
 - **Từ vựng** nằm ở `public/vocab.csv` (5 cột `dia_diem,tu,phien_am,nghia,cau_vi_du`, mỗi Địa điểm ≥ 5 Từ), nhóm dự án tự sửa bằng Excel. Định nghĩa 6 Địa điểm (mã, tên, chủ đề, màu, vị trí) nằm trong `src/places.js`; bố cục: vòng xuyến ở giữa là Green Park, 3 toà phía sau, 2 toà phía trước (ADR-0002).
-- **Toà nhà** là một Object3D mang mã Địa điểm; phát sáng, bấm, camera bay chỉ làm việc với đối tượng đó, không quan tâm bên trong là khối code hay GLB (ADR-0001).
+- **Toà nhà** là một Object3D mang mã Địa điểm; phát sáng, bấm, camera bay chỉ làm việc với đối tượng đó, các toà nhà được dựng trực tiếp trong `src/city.js`.
 
 ## Agent skills
 

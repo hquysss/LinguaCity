@@ -30,24 +30,30 @@ float lcNoise(vec3 p) {
   // Project onto two axes so grain also varies on vertical and horizontal faces.
   return texture2D(uPaperGrain, (p.xz + p.y * vec2(0.37, 0.81)) / 64.0).r;
 }
-// Grooves of the pattern: 1 on the surface, 0 in a joint.
+// Pixel coverage of a periodic joint, given its half-width in grid units.
+float lcJoint(float coord, float halfWidth, float footprint) {
+  float aa = max(0.005, footprint * 0.5);
+  float dist = abs(fract(coord + 0.5) - 0.5);
+  float coverage = 1.0 - smoothstep(halfWidth - aa, halfWidth + aa, dist);
+  return mix(coverage, 2.0 * halfWidth, smoothstep(0.25, 1.0, footprint));
+}
 float lcGroove(vec3 p, float pat) {
   if (pat < 0.5) return 1.0;
-  if (pat < 1.5) { // roof tiles: vertical joints between tiles
-    return smoothstep(0.0, 0.08, abs(fract(p.x * 3.2) - 0.5) * 2.0 - 0.06);
+  if (pat < 1.5) {
+    float tile = p.x * 3.2 + 0.5;
+    return 1.0 - lcJoint(tile, 0.05, fwidth(tile));
   }
-  if (pat < 2.5) { // pavers: square grid on the ground
-    vec2 g = abs(fract(p.xz * 1.6) - 0.5) * 2.0;
-    return smoothstep(0.86, 0.8, max(g.x, g.y));
+  if (pat < 2.5) {
+    vec2 grid = p.xz * 1.6, span = fwidth(grid);
+    return (1.0 - lcJoint(grid.x, 0.085, span.x)) * (1.0 - lcJoint(grid.y, 0.085, span.y));
   }
-  if (pat < 3.5) { // bricks: courses on walls, staggered joints
-    float row = floor(p.y * 4.2);
-    float lineY = abs(fract(p.y * 4.2) - 0.5) * 2.0;
-    float lineX = abs(fract((p.x + p.z) * 2.1 + 0.5 * mod(row, 2.0)) - 0.5) * 2.0;
-    return smoothstep(0.92, 0.82, max(lineY, lineX));
+  if (pat < 3.5) {
+    float row = p.y * 4.2, col = (p.x + p.z) * 2.1;
+    return (1.0 - lcJoint(row, 0.065, fwidth(row))) *
+           (1.0 - lcJoint(col + 0.5 * mod(floor(row), 2.0), 0.065, fwidth(col)));
   }
-  // planks: boards along x
-  return smoothstep(0.94, 0.84, abs(fract(p.z * 3.0) - 0.5) * 2.0);
+  float board = p.z * 3.0;
+  return 1.0 - lcJoint(board, 0.055, fwidth(board));
 }
 vec3 lcPerturb(vec3 surfPos, vec3 n, vec2 dHdxy, float faceDir) {
   vec3 sx = normalize(dFdx(surfPos)), sy = normalize(dFdy(surfPos));
@@ -106,26 +112,6 @@ export function matte(color, { vary = 0.07, bump = 0.5, scale = 2.5, pattern = '
     cache.set(key, new MatteMaterial({ color, roughness: rough, metalness: 0, ...extra }, [vary, bump, scale, PATTERN[pattern]]));
   }
   return cache.get(key);
-}
-
-/**
- * Bring an imported (GLB) material into the model look: matte, no metal, colours kept (tiny
- * desaturation), over-bright greens toned down to sit with the city's foliage.
- * Kept as a plain-function onBeforeCompile so material clones (hover glow) can carry it over.
- */
-export function gradeModel(m, minRough = 0.75) {
-  m.metalness = 0;
-  m.metalnessMap = null;
-  m.roughness = Math.max(m.roughness, minRough);
-  m.onBeforeCompile = gradeShader;
-  m.needsUpdate = true;
-}
-function gradeShader(shader) {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', /* glsl */ `#include <map_fragment>
-    float lcLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-    diffuseColor.rgb = mix(vec3(lcLuma), diffuseColor.rgb, 0.9);
-    float lcGreen = diffuseColor.g - max(diffuseColor.r, diffuseColor.b);
-    diffuseColor.rgb *= 1.0 - 0.36 * smoothstep(0.12, 0.52, lcGreen);`);
 }
 
 // --- Water: turquoise resin with animated ripples; reflections come from the scene environment.

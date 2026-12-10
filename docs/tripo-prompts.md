@@ -1,6 +1,6 @@
 # Prompt Tripo cho model GLB
 
-Mỗi toà nhà và vật trong thành phố đang dựng bằng khối code. Bỏ một file GLB đúng tên vào `public/models/` là trang tự thay (ADR-0001); thiếu file hoặc file hỏng thì giữ khối code.
+> Tài liệu lưu trữ. Bản hiện tại dựng thành phố bằng code và đã bỏ bước nạp GLB.
 
 ## Cách làm
 

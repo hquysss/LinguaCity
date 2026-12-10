@@ -11,8 +11,6 @@ export function setupExploration(container, openPlace, isPanelOpen) {
   const starMarkers = setupStarMarkers(city);
 
   import('./traffic.js').then((m) => m.addTraffic(city))
-    .then(() => import('./models.js')).then((m) => m.loadModels(city))
-    .then(() => starMarkers.update())
-    .catch((err) => console.error('Không tải được xe cộ hoặc mô hình 3D:', err));
+    .catch((err) => console.error('Không tải được xe cộ:', err));
   return { city, interaction, walk, starMarkers };
 }
