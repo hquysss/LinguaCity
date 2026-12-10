@@ -191,7 +191,7 @@ button.primary {
   #place-list { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 2px; }
   #place-list button { width: auto; white-space: nowrap; min-height: 44px; scroll-snap-align: start; }
   #menu .progress { margin: 0 4px; padding: 0; border: 0; flex-wrap: nowrap; }
-  #menu .quality { display: none; }
+  #menu .quality { margin: 0 4px; }
 }
 
 /* Walk mode (src/walk.js) */

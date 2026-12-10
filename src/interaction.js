@@ -36,11 +36,12 @@ export function setupInteraction(city, onPick) {
   const ndc = new THREE.Vector2();
   const ours = new WeakSet(); // materials we cloned, so a swapped-in GLB gets cloned too
 
+  const places = [...buildings.values()];
   function placeAt(e) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    for (const hit of raycaster.intersectObjects([...buildings.values()], true)) {
+    for (const hit of raycaster.intersectObjects(places, true)) {
       for (let o = hit.object; o; o = o.parent) if (o.userData.placeId) return o.userData.placeId;
     }
     return null;
@@ -72,14 +73,23 @@ export function setupInteraction(city, onPick) {
     glowing = id;
   }
 
-  // Hover: mouse only (touch has no hover).
+  // Mice can report several positions between frames. Pick only the newest one.
+  let hoverEvent = null;
   canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || e.buttons) return;
-    const id = placeAt(e);
+    hoverEvent = e.pointerType === 'mouse' && !e.buttons ? e : null;
+  });
+  city.onFrame(() => {
+    if (!hoverEvent) return;
+    const id = placeAt(hoverEvent);
+    hoverEvent = null;
     glow(id);
     canvas.style.cursor = id ? 'pointer' : '';
   });
-  canvas.addEventListener('pointerleave', () => { glow(null); canvas.style.cursor = ''; });
+  canvas.addEventListener('pointerleave', () => {
+    hoverEvent = null;
+    glow(null);
+    canvas.style.cursor = '';
+  });
 
   // Click/tap: only if the pointer barely moved between down and up.
   const downs = new Map();

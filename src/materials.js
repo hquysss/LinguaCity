@@ -1,5 +1,5 @@
 // Shared matte PBR materials for the miniature-model look. Every surface is a MeshStandardMaterial
-// (roughness high, metalness 0) with world-space procedural noise injected: colour variation and a
+// (roughness high, metalness 0) with shared grain sampled in world space: colour variation and a
 // screen-space bump, so it needs no UVs and works on scaled unit boxes and instanced meshes alike.
 // One shader program for all of them (same onBeforeCompile source); parameters are per-material uniforms.
 import * as THREE from 'three';
@@ -7,17 +7,29 @@ import * as THREE from 'three';
 // Patterns drawn by the shader on top of the noise.
 export const PATTERN = { none: 0, tiles: 1, pavers: 2, bricks: 3, planks: 4 };
 
+// Bake one repeatable grain tile. Hardware filtering smooths distant surfaces and
+// avoids evaluating multiple octaves of procedural noise for every screen pixel.
+const grainPixels = new Uint8Array(64 * 64);
+let grainSeed = 37;
+for (let i = 0; i < grainPixels.length; i++) {
+  grainSeed = (Math.imul(grainSeed, 1664525) + 1013904223) >>> 0;
+  grainPixels[i] = grainSeed >>> 24;
+}
+const grain = new THREE.DataTexture(grainPixels, 64, 64, THREE.RedFormat);
+grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+grain.magFilter = THREE.LinearFilter;
+grain.minFilter = THREE.LinearMipmapLinearFilter;
+grain.generateMipmaps = true;
+grain.needsUpdate = true;
+
 const NOISE = /* glsl */ `
 varying vec3 vLcPos;
 uniform vec4 uLc; // x: colour variation, y: bump strength, z: noise scale, w: pattern
-float lcHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float lcNoise(vec3 x) {
-  vec3 i = floor(x), f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(lcHash(i), lcHash(i + vec3(1,0,0)), f.x), mix(lcHash(i + vec3(0,1,0)), lcHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(lcHash(i + vec3(0,0,1)), lcHash(i + vec3(1,0,1)), f.x), mix(lcHash(i + vec3(0,1,1)), lcHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+uniform sampler2D uPaperGrain;
+float lcNoise(vec3 p) {
+  // Project onto two axes so grain also varies on vertical and horizontal faces.
+  return texture2D(uPaperGrain, (p.xz + p.y * vec2(0.37, 0.81)) / 64.0).r;
 }
-float lcFbm(vec3 p) { return 0.5 * lcNoise(p) + 0.3 * lcNoise(p * 2.03) + 0.2 * lcNoise(p * 4.1); }
 // Grooves of the pattern: 1 on the surface, 0 in a joint.
 float lcGroove(vec3 p, float pat) {
   if (pat < 0.5) return 1.0;
@@ -60,6 +72,7 @@ export class MatteMaterial extends THREE.MeshStandardMaterial {
     this.lc = new THREE.Vector4(...lc);
   }
   onBeforeCompile(shader) {
+    shader.uniforms.uPaperGrain = { value: grain };
     shader.uniforms.uLc = { value: this.lc };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLcPos;')
@@ -67,12 +80,12 @@ export class MatteMaterial extends THREE.MeshStandardMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${NOISE}`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-        float lcN = lcFbm(vLcPos * uLc.z);
+        float lcN = lcNoise(vLcPos * uLc.z);
         float lcMacro = lcNoise(vLcPos * 0.18);
         float lcG = lcGroove(vLcPos, uLc.w);
         diffuseColor.rgb *= (1.0 + uLc.x * (lcN - 0.5) * 2.0) * (1.0 + uLc.x * (lcMacro - 0.5)) * mix(0.72, 1.0, lcG);`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
-        float lcH = lcFbm(vLcPos * uLc.z * 3.0) * 0.6 + lcG * 0.9;
+        float lcH = lcN * 0.6 + lcG * 0.9;
         normal = lcPerturb(-vViewPosition, normal, vec2(dFdx(lcH), dFdy(lcH)) * uLc.y, faceDirection);`);
   }
   copy(src) {
@@ -122,6 +135,7 @@ export function waterMaterial() {
   if (water) return water;
   water = new THREE.MeshStandardMaterial({ color: '#23bdbf', roughness: 0.12, metalness: 0 });
   water.onBeforeCompile = (shader) => {
+    shader.uniforms.uPaperGrain = { value: grain };
     shader.uniforms.uTime = WATER_TIME;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLcPos;')
