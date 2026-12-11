@@ -5,11 +5,6 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
-import { FXAAPass } from 'three/examples/jsm/postprocessing/FXAAPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
 import * as N from './names.js';
@@ -37,11 +32,11 @@ const C = {
   asphalt: '#454b54', paint: '#ffffff', iron: '#3e4441', plinth: '#bc8958', trunk: '#745035',
 };
 
-// --- Graphics quality: low (no shadows/AO), medium, high. Saved per browser; ?quality= overrides.
+// --- Graphics quality: low (no shadows), medium, high. Saved per browser; ?quality= overrides.
 export const QUALITY = {
-  low: { shadows: 0, ao: false, pixelRatio: 1 },
-  medium: { shadows: 1024, ao: false, pixelRatio: 1.25 },
-  high: { shadows: 2048, ao: true, pixelRatio: 1.5 },
+  low: { shadows: 0, pixelRatio: 1 },
+  medium: { shadows: 1024, pixelRatio: 1.25 },
+  high: { shadows: 2048, pixelRatio: 2 },
 };
 function pickQuality() {
   let q = new URLSearchParams(location.search).get('quality');
@@ -635,11 +630,10 @@ export function createCity(container) {
   const Q = QUALITY[quality];
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: quality === 'medium', powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   } catch {
     return null;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pixelRatio));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = Q.shadows > 0;
@@ -673,7 +667,7 @@ export function createCity(container) {
   if (Q.shadows) {
     sun.castShadow = true;
     // At medium quality only the stationary model casts shadows.
-    sun.shadow.autoUpdate = quality === 'high';
+    sun.shadow.autoUpdate = false;
     sun.shadow.needsUpdate = true;
     sun.shadow.mapSize.set(Q.shadows, Q.shadows);
     Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 26, bottom: -26, near: 1, far: 100 });
@@ -714,21 +708,6 @@ export function createCity(container) {
   controls.maxPolarAngle = 1.25; // never below the horizon
   controls.minDistance = 14;
 
-  // High quality adds half-resolution contact shading.
-  let composer = null, ao = null;
-  if (Q.ao) {
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Math.min(4, renderer.capabilities.maxSamples) });
-    composer = new EffectComposer(renderer, rt);
-    composer.addPass(new RenderPass(scene, camera));
-    ao = new GTAOPass(scene, camera, 1, 1);
-    ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.1, samples: 8 });
-    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 });
-    ao.blendIntensity = 0.95;
-    composer.addPass(ao);
-    composer.addPass(new OutputPass());
-    composer.addPass(new FXAAPass()); // smooth remaining contrast edges after AO and tone mapping
-  }
-
   // The menu covers the left column (or a bottom strip on phones) and the learning panel the right side
   // while open: shift the projection centre into the free area with a view offset, eased when the panel
   // comes and goes, so the overview, flights and picking all centre on what is visible.
@@ -754,13 +733,14 @@ export function createCity(container) {
     camera.setViewOffset(fullW, fullH, dx < 0 ? -dx : 0, inset.bottom, w, h);
     camera.updateProjectionMatrix();
   }
+  let densityLimit = Q.pixelRatio, slowFrames = 0;
   function sizeBuffers() {
     const { clientWidth: w, clientHeight: h } = container;
-    renderer.setSize(w, h);
-    composer?.setPixelRatio(renderer.getPixelRatio());
-    composer?.setSize(w, h);
-    const halfRatio = renderer.getPixelRatio() / 2;
-    ao?.setSize(Math.max(1, Math.round(w * halfRatio)), Math.max(1, Math.round(h * halfRatio)));
+    // Cap supersampling on large displays without stretching a sub-CSS-resolution buffer.
+    const pixelBudget = Math.max(1, Math.sqrt(4_000_000 / Math.max(1, w * h)));
+    renderer.setDrawingBufferSize(w, h, Math.min(devicePixelRatio, densityLimit, pixelBudget));
+    renderer.domElement.style.width = w + 'px';
+    renderer.domElement.style.height = h + 'px';
   }
   function resize() {
     sizeBuffers();
@@ -799,24 +779,13 @@ export function createCity(container) {
     targetInset = wanted();
   }).observe(menu);
 
-  // Step down after sustained slow frames. A single shader compile or a background
-  // tab resuming must not resize the drawing buffer. Keep text and UI at native DPI.
-  let slowFrames = 0;
-  function adaptResolution(dt) {
-    slowFrames = dt > 1 / 32 ? slowFrames + 1 : 0;
-    if (slowFrames < 12) return;
-    slowFrames = 0;
-    const ratio = renderer.getPixelRatio();
-    if (ratio <= 0.7) return;
-    renderer.setPixelRatio(Math.max(0.7, ratio * 0.8));
-    sizeBuffers();
-  }
+  // Reuse the high-quality sun map between updates. Vehicles still move at the display rate.
+  let lastShadowUpdate = -Infinity, framesSinceShadow = 0;
   const ticks = [tickWater, easeOffset];
   const readingInterval = 1000 / 20;
   let lastFrame = null;
   document.addEventListener('visibilitychange', () => {
     lastFrame = null;
-    slowFrames = 0;
   });
   renderer.setAnimationLoop((now) => {
     if (document.hidden) return;
@@ -824,18 +793,27 @@ export function createCity(container) {
     if (panelOpen && lastFrame !== null && elapsed < readingInterval - 0.5) return;
     lastFrame = now;
     const dt = Math.min(elapsed / 1000, 0.1);
-    if (!panelOpen) adaptResolution(dt);
+    const density = renderer.getPixelRatio();
+    slowFrames = !panelOpen && density > 1 && elapsed > 40 ? slowFrames + 1 : 0;
+    if (slowFrames >= 24) {
+      densityLimit = Math.max(1, density - 0.25);
+      sizeBuffers();
+      slowFrames = 0;
+    }
+    if (quality === 'high' && ++framesSinceShadow >= 3 && now - lastShadowUpdate >= 90) {
+      sun.shadow.needsUpdate = true;
+      lastShadowUpdate = now;
+      framesSinceShadow = 0;
+    }
     controls.update();
     for (const fn of ticks) fn(dt);
-    if (composer) composer.render(dt);
-    else renderer.render(scene, camera);
+    renderer.render(scene, camera);
   });
 
   return {
     scene, camera, renderer, controls, buildings, quality,
     setLearningOpen(open) {
       panelOpen = open;
-      slowFrames = 0;
       lastFrame = null;
       targetInset = wanted();
     },
