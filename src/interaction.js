@@ -1,5 +1,4 @@
-// Hover glow, click-vs-drag picking and camera flights (ticket 04). Works on any Object3D under a
-// building Group: glow tints its materials, cloned per building on first use.
+// Hover glow, click-vs-drag picking and camera flights (ticket 04).
 import * as THREE from 'three';
 import { STAR } from './names.js';
 import { prefersReducedMotion } from './dom.js';
@@ -20,7 +19,6 @@ export function flyPose(center, size, narrow) {
   return { pos: target.map((v, i) => v + dir[i]), target };
 }
 
-const GLOW = new THREE.Color('#ffd166').multiplyScalar(0.45);
 const FLY_SECONDS = 0.8;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -30,11 +28,10 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
  * @returns {{ flyTo(placeId): Promise<void>, flyBack(): Promise<void>, glow(placeId|null): void }}
  */
 export function setupInteraction(city, onPick) {
-  const { camera, controls, buildings, renderer } = city;
+  const { camera, controls, buildings, renderer, setPlaceGlow: glow } = city;
   const canvas = renderer.domElement;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const ours = new WeakSet();
 
   // The stationary buildings occupy separate plots. Discard missed plots before
   // testing individual fence pickets, windows and other instanced geometry.
@@ -58,32 +55,6 @@ export function setupInteraction(city, onPick) {
       for (let o = hit.object; o; o = o.parent) if (o.userData.placeId) return o.userData.placeId;
     }
     return null;
-  }
-
-  let glowing = null;
-  function glow(id) {
-    if (id === glowing) return;
-    for (const [pid, on] of [[glowing, false], [id, true]]) {
-      buildings.get(pid)?.traverse((o) => {
-        if (!o.isMesh) return;
-        const list = Array.isArray(o.material) ? o.material : [o.material];
-        const swapped = list.map((m) => {
-          if (ours.has(m) || !m.emissive) return m;
-          const c = m.clone();
-          c.onBeforeCompile = m.onBeforeCompile;
-          c.userData.baseEmissive = m.emissive.clone();
-          ours.add(c);
-          return c;
-        });
-        o.material = Array.isArray(o.material) ? swapped : swapped[0];
-        for (const m of swapped) {
-          if (!ours.has(m)) continue;
-          m.emissive.copy(m.userData.baseEmissive);
-          if (on) m.emissive.add(GLOW);
-        }
-      });
-    }
-    glowing = id;
   }
 
   // Mice can report several positions between frames. Pick only the newest one.
