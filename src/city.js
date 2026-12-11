@@ -151,6 +151,32 @@ function instanced(geo, material, items, name) {
   if (name) im.name = name;
   return im;
 }
+
+// Soft sprites keep the light around its source and batch all street lamps into one draw.
+let glowTexture;
+function lightHalos(positions, color, size, opacity) {
+  if (!glowTexture) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, '#fff');
+    gradient.addColorStop(0.28, 'rgba(255, 255, 255, 0.55)');
+    gradient.addColorStop(0.6, 'rgba(255, 255, 255, 0.13)');
+    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 64);
+    glowTexture = new THREE.CanvasTexture(canvas);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({
+    color, size, opacity, map: glowTexture, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  return new THREE.Points(geometry, material);
+}
+
 // Deterministic pseudo-random in [0, 1).
 const rnd = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const pick = (list, i) => list[Math.floor(rnd(i) * list.length)];
@@ -186,7 +212,9 @@ function signMaterial(place) {
   const i = PLACES.indexOf(place);
   map.repeat.set(1, 1 / rows);
   map.offset.set(0, 1 - (i + 1) / rows);
-  return new MatteMaterial({ map, roughness: 0.8, metalness: 0 }, [0.03, 0.15, 3, 0]);
+  return new MatteMaterial({
+    map, roughness: 0.95, emissiveMap: map, emissive: '#fff1d6', emissiveIntensity: 0,
+  }, [0.03, 0.15, 3, 0]);
 }
 
 const awningMats = new Map();
@@ -251,11 +279,11 @@ function buildPlace(place) {
   const s = STYLE[place.id];
   const g = placeGroup(place, PLOT);
 
-  const body = matte(s.wallColor ?? place.color, { vary: 0.05, bump: 0, scale: 4 });
+  const body = matte(s.wallColor ?? place.color, { rough: 0.98, vary: 0.12, bump: 0, scale: 5 });
   const trim = matte(C.trim, { vary: 0.03, bump: 0.2 });
   const stone = matte(C.stone, { vary: 0.08, bump: 0.7, scale: 5 });
   const wood = matte(C.wood, { pattern: 'planks', vary: 0.1 });
-  const glass = matte(C.glass, { rough: 0.45, vary: 0.02, bump: 0 });
+  const glass = matte(C.glass, { rough: 0.6, vary: 0.02, bump: 0 });
   const front = s.d / 2;
 
   // Body on a stone base course, corner pilasters, cornice and string courses between floors.
@@ -375,7 +403,7 @@ function buildPlace(place) {
 }
 
 // Green Park: the round grass island inside the ring road, fenced, with the fountain at the back and
-// a sign over the gate at the front. All of it is the park Place's group, so it glows and opens as one.
+// a sign over the gate at the front. The entire park is one selectable Place.
 function buildPark(place) {
   const g = placeGroup(place, 0);
   const R = PARK_R, TOP = 0.34;
@@ -578,6 +606,7 @@ function buildScenery(root) {
   }
   const lantern = matte('#f6e3bd', { rough: 0.5, vary: 0, bump: 0, emissive: '#ffc36e', emissiveIntensity: 0.9 });
   root.add(instanced(LAMP, [iron, lantern], lamps, 'lamps'));
+  root.add(lightHalos(lamps.flatMap(([x, y, z]) => [x, y + 2.45, z]), '#ffb450', 1.5, 0.52));
 
   // Skyline backdrop: flat cardboard towers in blues and greys along the back edge, windows on the front row.
   const towers = [], windows = [];
@@ -623,7 +652,7 @@ function fitDistance(camera, target, dir, corners, free) {
 
 /**
  * Mount the city in `container`. Returns null when WebGL is unavailable (the menu still works).
- * @returns {{ scene, camera, renderer, controls, buildings: Map<string, THREE.Object3D>, quality: string, onFrame(fn: (dt:number)=>void): void } | null}
+ * @returns {{ scene, camera, renderer, controls, buildings: Map<string, THREE.Object3D>, quality: string, onFrame(fn: (dt:number)=>void): void, setPlaceGlow(id: string|null): void } | null}
  */
 export function createCity(container) {
   const quality = pickQuality();
@@ -657,12 +686,12 @@ export function createCity(container) {
     const room = new RoomEnvironment();
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(room, 0.04).texture;
-    scene.environmentIntensity = 0.22;
+    scene.environmentIntensity = 0.12;
     room.dispose();
     pmrem.dispose();
   }
-  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', quality === 'low' ? 0.75 : 0.32));
-  const sun = new THREE.DirectionalLight('#fff1dc', 3.3);
+  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', quality === 'low' ? 0.94 : 0.56));
+  const sun = new THREE.DirectionalLight('#fff1dc', 2.55);
   sun.position.set(24, 28, 16);
   if (Q.shadows) {
     sun.castShadow = true;
@@ -694,6 +723,10 @@ export function createCity(container) {
     buildings.set(place.id, b);
     scene.add(b);
   }
+  const signHalo = lightHalos([0, 0, 0], '#ffd092', 1, 0.42);
+  signHalo.visible = false;
+  scene.add(signHalo);
+  let glowingSign = null;
   if (Q.shadows) {
     scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -814,6 +847,18 @@ export function createCity(container) {
 
   return {
     scene, camera, renderer, controls, buildings, quality,
+    setPlaceGlow(id) {
+      const sign = buildings.get(id)?.getObjectByName(N.SIGN) ?? null;
+      if (sign === glowingSign) return;
+      if (glowingSign) glowingSign.material[4].emissiveIntensity = 0;
+      glowingSign = sign;
+      signHalo.visible = !!sign;
+      if (!sign) return;
+      sign.material[4].emissiveIntensity = 0.38;
+      sign.getWorldPosition(signHalo.position);
+      signHalo.position.z += sign.scale.z;
+      signHalo.material.size = sign.scale.x * 1.45;
+    },
     setLearningOpen(open) {
       panelOpen = open;
       lastFrame = null;
