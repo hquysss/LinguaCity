@@ -91,8 +91,10 @@ export class MatteMaterial extends THREE.MeshStandardMaterial {
         float lcG = lcGroove(vLcPos, uLc.w);
         diffuseColor.rgb *= (1.0 + uLc.x * (lcN - 0.5) * 2.0) * (1.0 + uLc.x * (lcMacro - 0.5)) * mix(0.72, 1.0, lcG);`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
-        float lcH = lcN * 0.6 + lcG * 0.9;
-        normal = lcPerturb(-vViewPosition, normal, vec2(dFdx(lcH), dFdy(lcH)) * uLc.y, faceDirection);`);
+        // lcG already uses screen derivatives for antialiasing. Differentiating
+        // it again for the bump normal is undefined and can speckle narrow joints.
+        float lcH = lcN * 0.6;
+        if (uLc.y > 0.0) normal = lcPerturb(-vViewPosition, normal, vec2(dFdx(lcH), dFdy(lcH)) * uLc.y, faceDirection);`);
   }
   copy(src) {
     super.copy(src);
