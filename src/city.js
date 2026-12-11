@@ -251,7 +251,7 @@ function buildPlace(place) {
   const s = STYLE[place.id];
   const g = placeGroup(place, PLOT);
 
-  const body = matte(s.wallColor ?? place.color, { vary: 0.05, bump: 0.3, scale: 4 });
+  const body = matte(s.wallColor ?? place.color, { vary: 0.05, bump: 0, scale: 4 });
   const trim = matte(C.trim, { vary: 0.03, bump: 0.2 });
   const stone = matte(C.stone, { vary: 0.08, bump: 0.7, scale: 5 });
   const wood = matte(C.wood, { pattern: 'planks', vary: 0.1 });
@@ -309,7 +309,7 @@ function buildPlace(place) {
     g.add(a);
   }
 
-  const roofMat = matte(s.roofColor ?? C.roofTile, { pattern: 'tiles', vary: 0.12, bump: 0.9, scale: 3 });
+  const roofMat = matte(s.roofColor ?? C.roofTile, { pattern: 'tiles', vary: 0.04, bump: 0, scale: 3 });
   const rh = Math.min(1.8, s.d * 0.36);
   if (s.roof === 'gable') {
     mesh(PRISM, body, [0, s.h + 0.1, 0], [s.w, rh, s.d], g);
@@ -637,7 +637,7 @@ export function createCity(container) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = Q.shadows > 0;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -673,7 +673,9 @@ export function createCity(container) {
     Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 26, bottom: -26, near: 1, far: 100 });
     sun.shadow.bias = -0.0004;
     sun.shadow.normalBias = 0.03;
-    sun.shadow.radius = 4;
+    // Soften the cached map when it updates, keeping the penumbra stable as the camera moves.
+    sun.shadow.blurSamples = 6;
+    sun.shadow.radius = 2.5;
   }
   scene.add(sun);
 
@@ -702,7 +704,7 @@ export function createCity(container) {
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
+  controls.enableDamping = false; // stop at the angle where the drag ends
   controls.enablePan = false;
   controls.minPolarAngle = 0.15;
   controls.maxPolarAngle = 1.25; // never below the horizon

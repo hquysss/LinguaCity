@@ -75,6 +75,7 @@ export function setupWalk(city, { open, isPaused }) {
   const keys = new Set();
   const joy = { x: 0, z: 0 };
   const look = new THREE.Vector3();
+  const followDelta = new THREE.Vector3();
 
   function setWalking(on) {
     if (on === walking || isPaused() || !controls.enabled) return; // not mid-flight: that pose is no overview
@@ -88,7 +89,7 @@ export function setupWalk(city, { open, isPaused }) {
     keys.clear();
     if (on) {
       overview = { pos: camera.position.clone(), target: controls.target.clone(), minDistance: controls.minDistance };
-      controls.enableRotate = controls.enableZoom = false;
+      controls.enableZoom = false;
       controls.minDistance = 0;
       boxes = [...buildings.values()].map(box2d);
       // The park's door is its gate: the front of the island, like a building's front door.
@@ -97,8 +98,11 @@ export function setupWalk(city, { open, isPaused }) {
         return { id: p.id, x: (b.minX + b.maxX) / 2, z: b.maxZ };
       });
       look.copy(player.position);
+      controls.target.copy(look).setY(1);
+      camera.position.copy(look).add(FOLLOW);
+      controls.update();
     } else {
-      controls.enableRotate = controls.enableZoom = true;
+      controls.enableZoom = true;
       controls.minDistance = overview.minDistance;
       camera.position.copy(overview.pos);
       controls.target.copy(overview.target);
@@ -158,20 +162,24 @@ export function setupWalk(city, { open, isPaused }) {
     let traveled = 0;
     if (len > 0.05) {
       const s = (SPEED * Math.min(dt, 0.1)) / Math.max(1, len);
-      const next = step(player.position, { x: mx * s, z: mz * s }, boxes, bounds, RADIUS);
+      const yaw = controls.getAzimuthalAngle();
+      const dx = mx * Math.cos(yaw) + mz * Math.sin(yaw);
+      const dz = mz * Math.cos(yaw) - mx * Math.sin(yaw);
+      const next = step(player.position, { x: dx * s, z: dz * s }, boxes, bounds, RADIUS);
       traveled = Math.hypot(next.x - player.position.x, next.z - player.position.z);
       player.position.x = next.x;
       player.position.z = next.z;
-      player.rotation.y = Math.atan2(mx, mz);
+      player.rotation.y = Math.atan2(dx, dz);
     }
     phase += Math.min(traveled * 7, dt * 13);
     stride = THREE.MathUtils.damp(stride, traveled > 0.0001 ? 1 : 0, 16, dt);
     pose(phase, stride);
     showDoor(doorInRange(player.position, doors, DOOR_RANGE));
-    look.lerp(player.position, 1 - Math.exp(-8 * dt));
-    controls.target.copy(look).setY(1);
-    camera.position.copy(look).add(FOLLOW);
-    camera.lookAt(controls.target);
+    // Move the orbit centre and camera together, preserving the angle set by dragging.
+    followDelta.subVectors(player.position, look).multiplyScalar(1 - Math.exp(-8 * dt));
+    look.add(followDelta);
+    controls.target.add(followDelta);
+    camera.position.add(followDelta);
   });
 
   return { setWalking, get walking() { return walking; }, player };
