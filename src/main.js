@@ -61,7 +61,11 @@ list.addEventListener('keydown', (e) => {
 });
 
 // --- Learning panel
-const minigame = setupMinigame({ say: (text) => enVoice && speak(text), isPanelOpen });
+const minigame = setupMinigame({
+  say: (text) => enVoice && speak(text),
+  stopSpeaking: () => window.speechSynthesis?.cancel(),
+  isPanelOpen,
+});
 const learnBar = setupLearnBar({ isPanelOpen });
 
 // Header Sao of the open Place (story 20).
