@@ -15,7 +15,7 @@ function card(width, height, draw) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  const face = new THREE.MeshStandardMaterial({ map: texture, roughness: 1, alphaTest: 0.45, side: THREE.DoubleSide });
+  const face = new THREE.MeshStandardMaterial({ map: texture, roughness: 1, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide });
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), face);
 }
 

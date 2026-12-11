@@ -1,6 +1,7 @@
 // Hover glow, click-vs-drag picking and camera flights (ticket 04). Works on any Object3D under a
 // building Group: glow tints its materials, cloned per building on first use.
 import * as THREE from 'three';
+import { STAR } from './names.js';
 import { prefersReducedMotion } from './dom.js';
 
 const CLICK_PX = 6;
@@ -35,12 +36,25 @@ export function setupInteraction(city, onPick) {
   const ndc = new THREE.Vector2();
   const ours = new WeakSet();
 
-  const places = [...buildings.values()];
+  // The stationary buildings occupy separate plots. Discard missed plots before
+  // testing individual fence pickets, windows and other instanced geometry.
+  const plots = [...buildings.values()].map(group => ({
+    group, bounds: new THREE.Box3().setFromObject(group),
+  }));
+  const candidates = [];
   function placeAt(e) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    for (const hit of raycaster.intersectObjects(places, true)) {
+    candidates.length = 0;
+    for (const { group, bounds } of plots) {
+      if (raycaster.ray.intersectsBox(bounds)) candidates.push(group);
+      else {
+        const marker = group.children.find(child => child.name === STAR);
+        if (marker) candidates.push(marker);
+      }
+    }
+    for (const hit of raycaster.intersectObjects(candidates, true)) {
       for (let o = hit.object; o; o = o.parent) if (o.userData.placeId) return o.userData.placeId;
     }
     return null;
