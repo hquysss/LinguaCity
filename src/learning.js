@@ -95,6 +95,13 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The Word as a whole word, any case ("pen" not inside "open"); spaces in multi-word Words stay literal.
 const wordRe = (w) => new RegExp(String.raw`(?<![\p{L}\p{N}])` + escRe(w.word) + String.raw`(?![\p{L}\p{N}])`, 'giu');
 const canFill = (w) => wordRe(w).test(w.example);
+const distinctWords = (words) => [...new Map(words.map((w) => [w.word.toLowerCase(), w])).values()];
+const fillWords = (words) => distinctWords(words.filter(canFill));
+
+export function availableRoundModes(words) {
+  if (distinctWords(words).length < ROUND_SIZE) return [];
+  return fillWords(words).length >= ROUND_SIZE ? ['mixed', 'listen', 'fill'] : ['mixed', 'listen'];
+}
 
 function question(type, w, words, rand) {
   const key = type === 'listen' ? 'meaning' : 'word';
@@ -103,7 +110,10 @@ function question(type, w, words, rand) {
   const wrong = [];
   for (const o of shuffle(words, rand)) {
     const v = o[key];
-    if (wrong.length < OPTIONS - 1 && !seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); wrong.push(v); }
+    if (wrong.length >= OPTIONS - 1) break;
+    if (o.word.toLowerCase() === w.word.toLowerCase() || seen.has(v.toLowerCase())) continue;
+    seen.add(v.toLowerCase());
+    wrong.push(v);
   }
   const options = shuffle([right, ...wrong], rand);
   const q = { type, word: w, options, answer: options.indexOf(right) };
@@ -114,19 +124,26 @@ function question(type, w, words, rand) {
 /**
  * Build a Round: ROUND_SIZE questions on distinct Words of one Place.
  * type 'listen' → options are meanings; type 'fill' → options are Words, `sentence` has the Word blanked.
- * Only Words whose example contains the Word as a whole word get 'fill'; both types are mixed when possible.
+ * Only Words whose example contains the Word as a whole word get 'fill'.
  * @param {{word, ipa, meaning, example}[]} words  @param {() => number} rand
  * @returns {{type: 'listen'|'fill', word, options: string[], answer: number, sentence?: string}[]}
  */
-export function makeRound(words, rand = Math.random) {
-  const picked = shuffle(words, rand).slice(0, ROUND_SIZE);
+export function makeRound(words, rand = Math.random, mode = 'mixed') {
+  const pool = mode === 'fill' ? fillWords(words) : distinctWords(words);
+  if (pool.length < ROUND_SIZE) return [];
+  const picked = shuffle(pool, rand).slice(0, ROUND_SIZE);
+  if (mode !== 'mixed') return picked.map((w) => question(mode, w, words, rand));
+
   // Guarantee one fillable Word in the Round when the Place has any.
   if (!picked.some(canFill)) {
     const extra = words.find(canFill);
-    if (extra) picked[0] = extra;
+    if (extra) {
+      const match = picked.findIndex((w) => w.word.toLowerCase() === extra.word.toLowerCase());
+      picked[Math.max(0, match)] = extra;
+    }
   }
   let fills = Math.ceil(picked.filter(canFill).length / 2);
-  return picked.map((w) => question(canFill(w) && fills-- > 0 ? 'fill' : 'listen', w, words, rand));
+  return shuffle(picked.map((w) => question(canFill(w) && fills-- > 0 ? 'fill' : 'listen', w, words, rand)), rand);
 }
 
 /** @param {{answer: number}[]} round  @param {number[]} picks  option index chosen per question */

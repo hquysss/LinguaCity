@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
+import { availableRoundModes, parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
 import { PLACES } from './places.js';
 
 const HEADER = 'dia_diem,tu,phien_am,nghia,cau_vi_du';
@@ -67,6 +67,33 @@ test('row with an empty or missing cell is reported with its line', () => {
 // Deterministic rand (LCG) so Rounds are repeatable.
 const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
 const sample = parseVocabCsv(readFileSync(new URL('../public/vocab.csv', import.meta.url), 'utf8')).places;
+
+test('all Places support full practice rounds for listening and filling blanks', () => {
+  for (const { id } of PLACES) {
+    assert.deepEqual(availableRoundModes(sample[id]), ['mixed', 'listen', 'fill']);
+    for (const mode of ['listen', 'fill']) {
+      const round = makeRound(sample[id], seeded(7), mode);
+      assert.equal(round.length, 5);
+      assert.equal(new Set(round.map((q) => q.word.word)).size, 5);
+      for (const q of round) {
+        assert.equal(q.type, mode);
+        assert.equal(q.options.length, 4);
+        assert.equal(q.options[q.answer], mode === 'listen' ? q.word.meaning : q.word.word);
+        if (mode === 'fill') assert.match(q.sentence, /____/);
+      }
+    }
+  }
+});
+
+test('fill practice requires five distinct fillable Words', () => {
+  const words = sample.cafe.slice(0, 5);
+  const duplicate = { ...words[0], meaning: 'nghĩa khác', word: words[0].word.toUpperCase() };
+  const nonFillable = { ...sample.cafe[5], example: 'We are ready.' };
+  const limited = [...words.slice(0, 4), duplicate, nonFillable];
+  assert.deepEqual(availableRoundModes(limited), ['mixed', 'listen']);
+  assert.deepEqual(makeRound(limited, seeded(7), 'fill'), []);
+  assert.deepEqual(availableRoundModes(limited.slice(0, 5)), []);
+});
 
 test('Round has 5 questions, no repeated Word, 4 distinct options with exactly one correct', () => {
   for (let s = 1; s <= 50; s++) {
