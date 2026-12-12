@@ -1,0 +1,38 @@
+<svg viewBox="0 0 960 198" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>Lingua City</title>
+  <defs>
+    <linearGradient id="cream" gradientUnits="userSpaceOnUse" x2="0" y2="110">
+      <stop offset=".6" stop-color="#fffefa"/><stop offset="1" stop-color="#d5efff"/>
+    </linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x2="0" y2="110">
+      <stop offset=".18" stop-color="#fff275"/><stop offset=".85" stop-color="#ffbc1e"/>
+    </linearGradient>
+    <g id="lingua">
+      <path transform="translate(58 81) rotate(-9)" d="M0 0V75H43"/>
+      <path transform="translate(138 70) rotate(-7)" d="M0 0V75"/>
+      <path transform="translate(188 64) rotate(-5)" d="M0 75V0L55 75V0"/>
+      <path transform="translate(289 55) rotate(-3)" d="M58 1C29 -7 0 1 0 38S34 83 60 70V43H40"/>
+      <path transform="translate(394 51) rotate(-1)" d="M0 0V47C0 86 55 86 55 47V0"/>
+      <path transform="translate(486 50) rotate(1)" d="M0 75L25 0H37L62 75M12 60H49"/>
+    </g>
+    <g id="city">
+      <path transform="translate(612 55) rotate(3)" d="M55 5C31 -10 0 5 0 38S31 85 55 70"/>
+      <path transform="translate(715 62) rotate(5)" d="M0 0V75"/>
+      <path transform="translate(760 66) rotate(7)" d="M0 0H53M26 0V75"/>
+      <path transform="translate(855 78) rotate(9)" d="M0 0L27 41V75M27 41L54 0"/>
+    </g>
+    <g id="title"><use href="#lingua"/><use href="#city"/></g>
+    <path id="spark" d="M0 -21Q3 -3 17 0Q3 3 0 21Q-3 3 -17 0Q-3 -3 0 -21" fill="#ffe45a" stroke="#fff" stroke-width="4"/>
+  </defs>
+  <use href="#title" stroke="#fff" stroke-width="61" y="6"/>
+  <use href="#title" stroke="#0e3871" stroke-width="52" y="7"/>
+  <use href="#title" stroke="#154989" stroke-width="50"/>
+  <use href="#lingua" stroke="#82c9fc" stroke-width="30" y="5"/>
+  <use href="#city" stroke="#ef8014" stroke-width="30" y="5"/>
+  <use href="#lingua" stroke="url(#cream)" stroke-width="30"/>
+  <use href="#city" stroke="url(#gold)" stroke-width="30"/>
+  <use href="#spark" transform="translate(25 33) rotate(-12)"/>
+  <use href="#spark" transform="translate(61 17) scale(.5)"/>
+  <use href="#spark" transform="translate(929 34) rotate(10) scale(.85)"/>
+  <use href="#spark" transform="translate(939 141) scale(.6)"/>
+</svg>

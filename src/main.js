@@ -12,6 +12,7 @@ const dialogues = loadCsv('dialogues.csv', 'File hội thoại', parseDialogueCs
 // Keep learning available while the 3D modules download, including on slow connections.
 export let city = null, interaction = null, walk = null, starMarkers = null;
 const panel = $('panel');
+const map = $('map');
 const isPanelOpen = () => panel.classList.contains('open');
 
 let currentWords = [];
@@ -148,6 +149,7 @@ function showPanel(id, trigger, words, talk) {
   learnBar.open(id);
   panel.setAttribute('aria-hidden', 'false');
   $('panel-close').focus();
+  map.inert = true;
 }
 
 function closePanel() {
@@ -156,6 +158,7 @@ function closePanel() {
   if (!isPanelOpen()) return;
   panel.classList.remove('open');
   list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  map.inert = false;
   city?.setLearningOpen(false);
   panel.setAttribute('aria-hidden', 'true');
   stopSpeaking();
@@ -204,7 +207,8 @@ async function loadCsv(file, label, parse) {
   }
 }
 
-import('./exploration.js').then(({ setupExploration }) => {
+async function loadMap() {
+  const { setupExploration } = await import('./exploration.js');
   const view = setupExploration($('scene'), openPlace, isPanelOpen);
   if (!view) return;
   ({ city, interaction, walk, starMarkers } = view);
@@ -223,4 +227,16 @@ import('./exploration.js').then(({ setupExploration }) => {
     if (url.href === location.href) location.reload();
     else location.replace(url.href);
   });
-}).catch((err) => console.error('Không tải được bản đồ 3D:', err));
+}
+
+// Don't create a WebGL context until the player starts. If the module is slow
+// or WebGL is unavailable, the menu alone still gives access to every lesson.
+$('start').addEventListener('click', async () => {
+  $('start').disabled = true;
+  $('start').textContent = 'Đang mở…';
+  const ready = loadMap().catch((err) => console.error('Không tải được bản đồ 3D:', err));
+  await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 1500))]);
+  $('welcome').hidden = true;
+  map.inert = false;
+  $('scene').focus();
+});
