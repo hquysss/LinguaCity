@@ -4,7 +4,7 @@ import { setupMinigame } from './minigame.js';
 import { setupLearnBar } from './learnbar.js';
 import { setupDialogue } from './dialogue.js';
 import { getProgress } from './progress.js';
-import { $, esc } from './dom.js';
+import { $, esc, prefersReducedMotion } from './dom.js';
 
 const vocabulary = loadCsv('vocab.csv', 'File từ vựng', parseVocabCsv);
 const dialogues = loadCsv('dialogues.csv', 'File hội thoại', parseDialogueCsv);
@@ -229,14 +229,36 @@ async function loadMap() {
   });
 }
 
+const start = $('start');
+
+// A change to reduced motion can cancel an animation while we're waiting.
+function animationsDone(element) {
+  return Promise.allSettled(element.getAnimations().map(animation => animation.finished));
+}
+
+async function revealMap() {
+  if (prefersReducedMotion()) return;
+  const { top, height } = start.getBoundingClientRect();
+  document.body.style.setProperty('--start-y', `${top + height / 2}px`);
+  document.body.classList.add('entering');
+  await animationsDone(map);
+  document.body.classList.remove('entering');
+  document.body.style.removeProperty('--start-y');
+}
+
 // Don't create a WebGL context until the player starts. If the module is slow
 // or WebGL is unavailable, the menu alone still gives access to every lesson.
-$('start').addEventListener('click', async () => {
-  $('start').disabled = true;
-  $('start').textContent = 'Đang mở…';
+start.addEventListener('click', async () => {
+  start.disabled = true;
+  start.textContent = 'Đang mở…';
+  const feedback = animationsDone(start);
   const ready = loadMap().catch((err) => console.error('Không tải được bản đồ 3D:', err));
-  await Promise.race([ready, new Promise(resolve => setTimeout(resolve, 1500))]);
+  const frame = ready.then(() => new Promise(requestAnimationFrame));
+  // If the map misses the deadline, give access to the menu immediately.
+  const timeout = new Promise(resolve => setTimeout(resolve, 1500));
+  const loaded = await Promise.race([Promise.all([frame, feedback]), timeout]);
+  if (loaded) await revealMap();
   $('welcome').hidden = true;
   map.inert = false;
   $('scene').focus();
-});
+}, { once: true });
