@@ -36,7 +36,7 @@ function revealAnswer(q) {
 
 /** Wire the learning tabs and return open(placeId, words) for the active Place. */
 export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
-  const tabs = [$('tab-words'), $('tab-game')];
+  const tabs = [$('tab-words'), $('tab-talk'), $('tab-game')];
   const panel = $('panel');
   const pane = $('pane-game');
   let placeId, words = [], modes = [], mode, round = [], picks = [], index = 0;
@@ -54,7 +54,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
       $(t.getAttribute('aria-controls')).hidden = !on;
     }
     stopSpeaking();
-    if (tab === tabs[1] && !round.length) renderStart();
+    if (tab === $('tab-game') && !round.length) renderStart();
     panel.scrollTop = 0;
   }
   for (const t of tabs) t.addEventListener('click', () => selectTab(t));

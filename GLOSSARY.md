@@ -17,8 +17,12 @@ Một mục từ vựng thuộc một địa điểm, gồm từ tiếng Anh, ph
 _Avoid_: thẻ, flashcard
 
 **Lượt chơi (Round)**:
-Năm câu minigame liên tiếp về các từ của một địa điểm, trộn kiểu nghe chọn nghĩa và kiểu điền từ vào câu.
+Năm câu minigame liên tiếp về các từ của một địa điểm. Có 4 kiểu: kết hợp (trộn nghe chọn nghĩa và điền từ vào câu), chỉ nghe chọn nghĩa, chỉ điền từ, và nghe rồi gõ lại từ.
 _Avoid_: bài kiểm tra, quiz, màn
+
+**Hội thoại (Dialogue)**:
+Một đoạn hội thoại ngắn bằng tiếng Anh gắn với một địa điểm, mỗi câu có vai người nói và nghĩa tiếng Việt.
+_Avoid_: bài đọc, đoạn văn
 
 **Sao (Star)**:
 Dấu hiệu một địa điểm đã được học đạt, nhận khi một lượt chơi đúng từ 4/5 câu trở lên và không bị mất.

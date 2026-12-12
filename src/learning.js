@@ -34,21 +34,26 @@ function splitCsv(text) {
  * Parse vocabulary CSV text.
  * @returns {{ places: Record<string, {word, ipa, meaning, example}[]>, errors: {line: number, message: string}[] }}
  */
-export function parseVocabCsv(text) {
+// Split CSV text into body rows of trimmed values in `columns` order, or a line-1 error when the header lacks one.
+function readTable(text, columns) {
   const [header, ...body] = splitCsv(text.replace(/^﻿/, ''));
+  const names = (header?.cells ?? []).map((c) => c.trim().toLowerCase());
+  const missing = columns.filter((c) => !names.includes(c));
+  if (missing.length) {
+    return { rows: [], error: { line: 1, message: `Dòng tiêu đề thiếu cột: ${missing.join(', ')}. Cần đủ ${columns.length} cột: ${columns.join(', ')}.` } };
+  }
+  const idx = columns.map((c) => names.indexOf(c));
+  return { rows: body.map(({ cells, line }) => ({ line, values: idx.map((i) => (cells[i] ?? '').trim()) })) };
+}
+
+export function parseVocabCsv(text) {
   const places = {};
   const errors = [];
-  const names = (header?.cells ?? []).map((c) => c.trim().toLowerCase());
-  const missing = COLUMNS.filter((c) => !names.includes(c));
-  if (missing.length) {
-    errors.push({ line: 1, message: `Dòng tiêu đề thiếu cột: ${missing.join(', ')}. Cần đủ 5 cột: ${COLUMNS.join(', ')}.` });
-    return { places, errors };
-  }
-  const idx = COLUMNS.map((c) => names.indexOf(c));
+  const { rows, error } = readTable(text, COLUMNS);
+  if (error) return { places, errors: [error] };
   const seenMeaning = new Map();
   const firstLine = {};
-  for (const { cells, line } of body) {
-    const [placeId, word, ipa, meaning, example] = idx.map((i) => (cells[i] ?? '').trim());
+  for (const { line, values: [placeId, word, ipa, meaning, example] } of rows) {
     if (!PLACE_IDS.includes(placeId)) {
       errors.push({ line, message: `Mã Địa điểm "${placeId}" không tồn tại. Mã hợp lệ: ${PLACE_IDS.join(', ')}.` });
       continue;
@@ -75,6 +80,52 @@ export function parseVocabCsv(text) {
   }
   errors.sort((a, b) => a.line - b.line);
   return { places, errors };
+}
+
+// --- Dialogues: one short conversation per Place, in row order. A Place without rows just has none.
+const DIALOGUE_COLUMNS = ['dia_diem', 'vai', 'cau', 'nghia'];
+
+/**
+ * Parse dialogue CSV text (columns dia_diem, vai, cau, nghia).
+ * @returns {{ places: Record<string, {speaker, line, meaning}[]>, errors: {line: number, message: string}[] }}
+ */
+export function parseDialogueCsv(text) {
+  const places = {};
+  const errors = [];
+  const { rows, error } = readTable(text, DIALOGUE_COLUMNS);
+  if (error) return { places, errors: [error] };
+  for (const { line, values: [placeId, speaker, sentence, meaning] } of rows) {
+    if (!PLACE_IDS.includes(placeId)) {
+      errors.push({ line, message: `Mã Địa điểm "${placeId}" không tồn tại. Mã hợp lệ: ${PLACE_IDS.join(', ')}.` });
+      continue;
+    }
+    const empty = [['vai', speaker], ['cau', sentence], ['nghia', meaning]].filter(([, v]) => !v).map(([c]) => c);
+    if (empty.length) {
+      errors.push({ line, message: `Thiếu nội dung ở cột: ${empty.join(', ')}.` });
+      continue;
+    }
+    (places[placeId] ??= []).push({ speaker, line: sentence, meaning });
+  }
+  return { places, errors };
+}
+
+/**
+ * Split `text` into pieces, marking where a Word of `words` appears as a whole word (any case).
+ * Longer Words win ("expiry date" before "date"). @returns {{text: string, word?: object}[]}
+ */
+export function markWords(text, words) {
+  const sorted = distinctWords(words).sort((a, b) => b.word.length - a.word.length);
+  if (!sorted.length) return [{ text }];
+  const re = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${sorted.map((w) => escRe(w.word)).join('|')})(?![\p{L}\p{N}])`, 'giu');
+  const pieces = [];
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > at) pieces.push({ text: text.slice(at, m.index) });
+    pieces.push({ text: m[0], word: sorted.find((w) => w.word.toLowerCase() === m[0].toLowerCase()) });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) pieces.push({ text: text.slice(at) });
+  return pieces;
 }
 
 // --- Minigame

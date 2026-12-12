@@ -393,3 +393,31 @@ button.primary:hover { background: #194f69; }
 @media (prefers-reduced-motion: reduce) {
   #panel { transition: none; }
 }
+
+/* Hội thoại */
+#pane-talk { padding-top: 14px; }
+.talk-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.needs-voice { display: none; }
+.has-voice .needs-voice { display: inline-block; }
+.talk-intro { margin: 10px 0 12px; color: var(--muted); font-size: 0.88rem; }
+.talk { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.talk-line { display: grid; gap: 3px; max-width: 88%; }
+.talk-line.side-b { justify-self: end; text-align: right; }
+.talk-speaker { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.talk-bubble {
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; background: #fff;
+  text-align: left;
+}
+.side-b .talk-bubble {
+  border-radius: 14px 14px 4px 14px;
+  background: color-mix(in srgb, var(--place-color) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--place-color) 45%, var(--line));
+}
+.talk-line.speaking .talk-bubble { outline: 2px solid var(--place-color); outline-offset: 1px; }
+.talk-text { margin: 0; font-weight: 550; line-height: 1.5; }
+.talk-text mark {
+  background: color-mix(in srgb, var(--place-color) 32%, transparent); color: inherit;
+  border-radius: 4px; padding: 0 2px;
+}
+.talk-meaning { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+.hide-meaning .talk-meaning { display: none; }

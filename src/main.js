@@ -1,11 +1,13 @@
 import { PLACES } from './places.js';
-import { parseVocabCsv } from './learning.js';
+import { parseDialogueCsv, parseVocabCsv } from './learning.js';
 import { setupMinigame } from './minigame.js';
 import { setupLearnBar } from './learnbar.js';
+import { setupDialogue } from './dialogue.js';
 import { getProgress } from './progress.js';
 import { $, esc } from './dom.js';
 
-const vocabulary = loadVocabulary();
+const vocabulary = loadCsv('vocab.csv', 'File từ vựng', parseVocabCsv);
+const dialogues = loadCsv('dialogues.csv', 'File hội thoại', parseDialogueCsv);
 
 // Keep learning available while the 3D modules download, including on slow connections.
 export let city = null, interaction = null, walk = null, starMarkers = null;
@@ -17,22 +19,46 @@ let lastTrigger = null;
 let currentPlaceId = null;
 
 // --- Speech: only en-* voices; speaker buttons stay hidden without one.
-let enVoice = null;
+// A second English voice (if any) reads the other role in a dialogue; else the same voice, a little higher.
+let enVoice = null, otherVoice = null;
 function pickVoice() {
   const voices = speechSynthesis.getVoices();
   enVoice = voices.find((v) => v.lang === 'en-US') ?? voices.find((v) => v.lang.startsWith('en')) ?? null;
+  otherVoice = voices.find((v) => v !== enVoice && v.lang === enVoice?.lang)
+    ?? voices.find((v) => v !== enVoice && v.lang.startsWith('en')) ?? null;
   document.body.classList.toggle('has-voice', !!enVoice);
 }
 if ('speechSynthesis' in window) {
   pickVoice();
   speechSynthesis.addEventListener('voiceschanged', pickVoice);
 }
-function speak(text) {
-  speechSynthesis.cancel();
+function utterance(text, role = 0) {
   const u = new SpeechSynthesisUtterance(text);
-  u.voice = enVoice;
-  u.lang = enVoice.lang;
-  speechSynthesis.speak(u);
+  u.voice = role && otherVoice ? otherVoice : enVoice;
+  u.lang = u.voice.lang;
+  if (role && !otherVoice) u.pitch = 1.25;
+  return u;
+}
+function speak(text, role = 0) {
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utterance(text, role));
+}
+// Read lines one after another; onLine(i) as line i starts, onLine(-1) when done or stopped.
+let queueSeq = 0;
+function speakAll(items, onLine) {
+  speechSynthesis.cancel();
+  const seq = ++queueSeq;
+  items.forEach(({ text, voice }, i) => {
+    const u = utterance(text, voice);
+    u.onstart = () => seq === queueSeq && onLine(i);
+    if (i === items.length - 1) u.onend = u.onerror = () => seq === queueSeq && onLine(-1);
+    speechSynthesis.speak(u);
+  });
+}
+function stopSpeaking() {
+  queueSeq++;
+  window.speechSynthesis?.cancel();
+  dialogue.stop();
 }
 
 // --- Menu
@@ -63,8 +89,13 @@ list.addEventListener('keydown', (e) => {
 // --- Learning panel
 const minigame = setupMinigame({
   say: (text) => enVoice && speak(text),
-  stopSpeaking: () => window.speechSynthesis?.cancel(),
+  stopSpeaking,
   isPanelOpen,
+});
+const dialogue = setupDialogue({
+  say: (text, role) => enVoice && speak(text, role),
+  sayAll: (items, onLine) => enVoice && speakAll(items, onLine),
+  stopSpeaking,
 });
 const learnBar = setupLearnBar({ isPanelOpen });
 
@@ -80,11 +111,11 @@ document.addEventListener('progresschange', renderPanelStar);
 let flightSeq = 0;
 async function openPlace(id, trigger = null) {
   const seq = ++flightSeq;
-  const [places] = await Promise.all([vocabulary, interaction?.flyTo(id)]);
-  if (seq === flightSeq) showPanel(id, trigger, places[id] ?? []); // not cancelled by Esc or another pick mid-flight
+  const [places, talks] = await Promise.all([vocabulary, dialogues, interaction?.flyTo(id)]);
+  if (seq === flightSeq) showPanel(id, trigger, places[id] ?? [], talks[id] ?? []); // not cancelled by Esc or another pick mid-flight
 }
 
-function showPanel(id, trigger, words) {
+function showPanel(id, trigger, words, talk) {
   const place = PLACES.find((p) => p.id === id);
   currentPlaceId = id;
   lastTrigger = trigger;
@@ -107,6 +138,7 @@ function showPanel(id, trigger, words) {
           <button type="button" class="speak" data-i="${i}" data-what="example" aria-label="Nghe câu ví dụ">🔊</button></p>
       </li>`).join('')
     : '<li class="empty">Địa điểm này chưa có Từ.</li>';
+  dialogue.open(talk, words);
   minigame.open(id, words);
   panel.classList.add('open');
   list.querySelector('[aria-current]')?.removeAttribute('aria-current');
@@ -126,7 +158,7 @@ function closePanel() {
   list.querySelector('[aria-current]')?.removeAttribute('aria-current');
   city?.setLearningOpen(false);
   panel.setAttribute('aria-hidden', 'true');
-  window.speechSynthesis?.cancel();
+  stopSpeaking();
   // Back to the menu button that opened it; else (building click, "Vào", or walking, where keys inside
   // the menu are ignored and the walk toggle is still disabled) to the 3D scene, so WASD/E work at once.
   ((!walk?.walking && lastTrigger) || $('scene')).focus();
@@ -151,23 +183,23 @@ $('word-list').addEventListener('click', (e) => {
   speak(btn.dataset.what === 'word' ? w.word : w.example);
 });
 
-// --- Load vocabulary
-function showErrors(errors) {
+// --- Load vocabulary and dialogues (both CSV files the team edits)
+function showErrors(label, file, errors) {
   const box = $('csv-errors');
-  box.innerHTML = `<strong>File từ vựng (vocab.csv) có lỗi, hãy sửa rồi tải lại trang:</strong><ul>${
-    errors.map((e) => `<li>${e.line ? `Dòng ${e.line}: ` : ''}${esc(e.message)}</li>`).join('')}</ul>`;
+  box.insertAdjacentHTML('beforeend', `<strong>${label} (${file}) có lỗi, hãy sửa rồi tải lại trang:</strong><ul>${
+    errors.map((e) => `<li>${e.line ? `Dòng ${e.line}: ` : ''}${esc(e.message)}</li>`).join('')}</ul>`);
   box.hidden = false;
 }
 
-async function loadVocabulary() {
+async function loadCsv(file, label, parse) {
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}vocab.csv`);
+    const res = await fetch(`${import.meta.env.BASE_URL}${file}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const { places, errors } = parseVocabCsv(await res.text());
-    if (errors.length) showErrors(errors);
+    const { places, errors } = parse(await res.text());
+    if (errors.length) showErrors(label, file, errors);
     return places;
   } catch (err) {
-    showErrors([{ message: `Không tải được vocab.csv (${err.message}).` }]);
+    showErrors(label, file, [{ message: `Không tải được ${file} (${err.message}).` }]);
     return {};
   }
 }
