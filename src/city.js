@@ -787,29 +787,24 @@ export function createCity(container) {
     renderer.setRenderTarget(null);
   }
 
-  // The menu covers the left column (or a bottom strip on phones) and the learning panel the right side
-  // while open: shift the projection centre into the free area with a view offset, eased when the panel
-  // comes and goes, so the overview, flights and picking all centre on what is visible.
-  const inset = { left: 0, right: 0, bottom: 0 };
+  // Keep the overview and flights centred in the space beside or above the menu.
+  const inset = { left: 0, bottom: 0 };
   let menuRect = null, panelOpen = false;
-  const panel = document.getElementById('panel');
   const menu = document.getElementById('menu');
   let targetInset;
   function wanted() {
     const { clientWidth: w, clientHeight: h } = container;
-    const out = { left: 0, right: 0, bottom: 0 };
+    const out = { left: 0, bottom: 0 };
     if (w > 700) {
       if (menuRect?.width) out.left = Math.min(w * 0.35, menuRect.right);
-      if (panelOpen) out.right = Math.min(w * 0.45, panel.offsetWidth);
     } else if (menuRect?.height) out.bottom = Math.min(h * 0.4, h - menuRect.top);
     return out;
   }
   function applyOffset() {
     const { clientWidth: w, clientHeight: h } = container;
-    const dx = inset.left - inset.right;
-    const fullW = w + Math.abs(dx), fullH = h + inset.bottom;
+    const fullW = w + inset.left, fullH = h + inset.bottom;
     camera.aspect = fullW / fullH;
-    camera.setViewOffset(fullW, fullH, dx < 0 ? -dx : 0, inset.bottom, w, h);
+    camera.setViewOffset(fullW, fullH, 0, inset.bottom, w, h);
     camera.updateProjectionMatrix();
   }
   let densityLimit = Q.pixelRatio, slowFrames = 0;
@@ -862,19 +857,18 @@ export function createCity(container) {
   // Reuse the high-quality sun map between updates. Vehicles still move at the display rate.
   let lastShadowUpdate = -Infinity, framesSinceShadow = 0;
   const ticks = [tickWater, easeOffset];
-  const readingInterval = 1000 / 20;
   let lastFrame = null;
   document.addEventListener('visibilitychange', () => {
     lastFrame = null;
   });
-  renderer.setAnimationLoop((now) => {
+  function renderFrame(now) {
     if (document.hidden) return;
     const elapsed = lastFrame === null ? 0 : now - lastFrame;
-    if (panelOpen && lastFrame !== null && elapsed < readingInterval - 0.5) return;
     lastFrame = now;
-    const dt = Math.min(elapsed / 1000, 0.1);
+    // Keep flights moving on slow devices. Walking and traffic cap their own simulation steps.
+    const dt = Math.min(elapsed / 1000, 0.2);
     const density = renderer.getPixelRatio();
-    slowFrames = !panelOpen && (density > 1 || aoOn) && elapsed > 40 ? slowFrames + 1 : 0;
+    slowFrames = (density > 1 || aoOn) && elapsed > 40 ? slowFrames + 1 : 0;
     if (slowFrames >= 24) {
       // Step the pixel density down first, then give up contact shading.
       if (density > 1) {
@@ -888,10 +882,12 @@ export function createCity(container) {
       lastShadowUpdate = now;
       framesSinceShadow = 0;
     }
-    controls.update();
+    // The flight can get closer to an entrance than the normal orbit limits.
+    if (controls.enabled) controls.update();
     for (const fn of ticks) fn(dt);
     draw();
-  });
+  }
+  renderer.setAnimationLoop(renderFrame);
 
   return {
     scene, camera, renderer, controls, buildings, quality,
@@ -908,9 +904,11 @@ export function createCity(container) {
       signHalo.material.size = sign.scale.x * 1.45;
     },
     setLearningOpen(open) {
+      if (panelOpen === open) return;
       panelOpen = open;
       lastFrame = null;
-      targetInset = wanted();
+      // Stop all frame callbacks (traffic, walking, shadows and rendering).
+      renderer.setAnimationLoop(open ? null : renderFrame);
     },
     refreshShadows() { sun.shadow.needsUpdate = true; },
     onFrame: (fn) => ticks.push(fn),

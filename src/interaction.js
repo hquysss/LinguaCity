@@ -1,25 +1,25 @@
 // Hover glow, click-vs-drag picking and camera flights (ticket 04).
 import * as THREE from 'three';
-import { STAR } from './names.js';
+import { SIGN, STAR } from './names.js';
 import { prefersReducedMotion } from './dom.js';
 
 const CLICK_PX = 6;
 /** A press counts as a click (not a drag to rotate) when the pointer moved less than a few pixels. */
 export const isClick = (down, up) => Math.hypot(up.x - down.x, up.y - down.y) < CLICK_PX;
 
-/**
- * Where the camera goes to look at a building: in front (+z, where signs face) and above.
- * `narrow`: phone, whose learning panel is a bottom sheet, so aim lower to lift the building above it.
- */
-export function flyPose(center, size, narrow) {
-  // 14 = OrbitControls minDistance; a portrait phone sees less width, so stand further back.
-  const dist = Math.max(14, Math.max(size.w, size.h, size.d) * 3.4 * (narrow ? 1.6 : 1));
-  const target = [center.x, size.h / 2 - (narrow ? dist * 0.3 : 0), center.z];
-  const dir = [0, 0.6, 1].map((v) => (v / Math.hypot(0.6, 1)) * dist);
-  return { pos: target.map((v, i) => v + dir[i]), target };
+// The sign marks the front of each building, including the park gate.
+// Approach the doorway below it, independent of the roof and floating star.
+function flyPose(building) {
+  const sign = building.getObjectByName(SIGN);
+  const target = building.getWorldPosition(new THREE.Vector3());
+  if (sign) sign.getWorldPosition(target);
+  else target.z = new THREE.Box3().setFromObject(building).max.z;
+  target.y = building.position.y + 1.5;
+  const pos = target.clone().add(new THREE.Vector3(0, 1.1, 6));
+  return { pos, target };
 }
 
-const FLY_SECONDS = 0.8;
+const FLY_SECONDS = 0.95;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
@@ -92,24 +92,31 @@ export function setupInteraction(city, onPick) {
   let saved = null; // the view before the first flyTo, restored by flyBack
   city.onFrame((dt) => {
     if (!flight) return;
-    flight.t = Math.min(1, flight.t + dt / (prefersReducedMotion() ? 1e-9 : FLY_SECONDS));
+    flight.t = prefersReducedMotion() ? 1 : Math.min(1, flight.t + dt / FLY_SECONDS);
     const k = ease(flight.t);
     camera.position.lerpVectors(flight.from.pos, flight.to.pos, k);
+    // A small arc clears rooftops when approaching from behind.
+    camera.position.y += 4 * k * (1 - k) * flight.lift;
     controls.target.lerpVectors(flight.from.target, flight.to.target, k);
     camera.lookAt(controls.target);
     if (flight.t === 1) {
       const done = flight.resolve;
+      if (flight.to === saved) {
+        saved = null;
+        controls.enabled = true;
+      }
       flight = null;
-      controls.enabled = true;
       done();
     }
   });
 
-  function fly(pos, target) {
+  function fly(to) {
     flight?.resolve(); // a newer flight replaces the old one
     controls.enabled = false;
     return new Promise((resolve) => {
-      flight = { t: 0, resolve, from: { pos: camera.position.clone(), target: controls.target.clone() }, to: { pos, target } };
+      const from = { pos: camera.position.clone(), target: controls.target.clone() };
+      const lift = Math.min(10, from.pos.distanceTo(to.pos) * 0.18);
+      flight = { t: 0, resolve, from, to, lift };
     });
   }
 
@@ -119,17 +126,11 @@ export function setupInteraction(city, onPick) {
       const b = buildings.get(id);
       if (!b) return Promise.resolve();
       saved ??= { pos: camera.position.clone(), target: controls.target.clone() };
-      const box = new THREE.Box3().setFromObject(b);
-      const c = box.getCenter(new THREE.Vector3());
-      const s = box.getSize(new THREE.Vector3());
-      const { pos, target } = flyPose({ x: c.x, z: c.z }, { w: s.x, h: s.y, d: s.z }, matchMedia('(max-width: 700px)').matches);
-      return fly(new THREE.Vector3(...pos), new THREE.Vector3(...target));
+      return fly(flyPose(b));
     },
     flyBack() {
-      if (!saved) return Promise.resolve();
-      const { pos, target } = saved;
-      saved = null;
-      return fly(pos, target);
+      if (!saved || flight?.to === saved) return Promise.resolve();
+      return fly(saved);
     },
   };
 }

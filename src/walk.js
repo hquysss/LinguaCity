@@ -57,13 +57,11 @@ export function setupWalk(city, { open, isPaused }) {
   scene.add(player);
   const bounds = { minX: -MAP.width / 2, maxX: MAP.width / 2, minZ: -MAP.depth / 2, maxZ: MAP.depth / 2 };
 
-  const ui = document.createElement('div');
-  ui.id = 'walk-ui';
+  const ui = document.getElementById('walk-ui');
   ui.innerHTML = `
     <button id="walk-toggle" type="button" aria-pressed="false">🚶 Đi bộ</button>
     <button id="walk-enter" type="button" hidden></button>
     <div id="joystick" hidden aria-hidden="true"><span></span></div>`;
-  document.body.append(ui);
   const toggle = ui.querySelector('#walk-toggle');
   const enterBtn = ui.querySelector('#walk-enter');
   const stick = ui.querySelector('#joystick');
