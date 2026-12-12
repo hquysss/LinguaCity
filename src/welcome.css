@@ -21,6 +21,7 @@
   text-shadow: 0 2px 0 #ffffff85;
 }
 #start {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -53,4 +54,45 @@
 @media (prefers-reduced-motion: no-preference) {
   #start { transition: transform 160ms; }
   #start:hover:not(:active, :disabled) { transform: scale(1.05); }
+  #start:disabled { animation: start-pop 360ms ease-out; }
+  #start:disabled::before, #start:disabled::after {
+    content: "✦" / "";
+    position: absolute;
+    color: #ffda39;
+    text-shadow: 0 0 3px white, 0 2px #e78819, 0.65em -0.7em white, 0.3em 0.95em #fff9ae;
+    animation: start-sparkle 440ms ease-out both;
+  }
+  #start:disabled::before { left: 0; --out: -1.7em; }
+  #start:disabled::after { right: 0; --out: 1.7em; scale: -1 1; }
+
+  /* A warm leading edge follows the same path as the map, just ahead of it. */
+  .entering #welcome::after, .entering #map[inert] {
+    position: fixed;
+    inset: 0;
+    animation: open-city 500ms cubic-bezier(.5, 0, .65, 1) both;
+  }
+  .entering #welcome::after {
+    content: "";
+    background: #fff3ac;
+  }
+  .entering #map[inert] {
+    visibility: visible;
+    z-index: 21;
+    background: var(--bg);
+    animation-delay: 14ms;
+  }
+}
+
+@keyframes start-pop {
+  25% { transform: translateY(4px) scale(.92); }
+  65% { transform: translateY(-3px) scale(1.07); }
+}
+@keyframes start-sparkle {
+  from { opacity: 0; translate: 0 0; transform: scale(.2); }
+  35% { opacity: 1; transform: scale(1); }
+  to { opacity: 0; translate: var(--out) -.35em; transform: scale(.65); }
+}
+@keyframes open-city {
+  from { clip-path: circle(0 at 50% var(--start-y)); }
+  to { clip-path: circle(115vmax at 50% var(--start-y)); }
 }
