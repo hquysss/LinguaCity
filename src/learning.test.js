@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { availableRoundModes, parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
+import { availableRoundModes, isCorrect, parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
 import { PLACES } from './places.js';
 
 const HEADER = 'dia_diem,tu,phien_am,nghia,cau_vi_du';
@@ -70,7 +70,7 @@ const sample = parseVocabCsv(readFileSync(new URL('../public/vocab.csv', import.
 
 test('all Places support full practice rounds for listening and filling blanks', () => {
   for (const { id } of PLACES) {
-    assert.deepEqual(availableRoundModes(sample[id]), ['mixed', 'listen', 'fill']);
+    assert.deepEqual(availableRoundModes(sample[id]), ['mixed', 'listen', 'fill', 'spell']);
     for (const mode of ['listen', 'fill']) {
       const round = makeRound(sample[id], seeded(7), mode);
       assert.equal(round.length, 5);
@@ -90,7 +90,7 @@ test('fill practice requires five distinct fillable Words', () => {
   const duplicate = { ...words[0], meaning: 'nghĩa khác', word: words[0].word.toUpperCase() };
   const nonFillable = { ...sample.cafe[5], example: 'We are ready.' };
   const limited = [...words.slice(0, 4), duplicate, nonFillable];
-  assert.deepEqual(availableRoundModes(limited), ['mixed', 'listen']);
+  assert.deepEqual(availableRoundModes(limited), ['mixed', 'listen', 'spell']);
   assert.deepEqual(makeRound(limited, seeded(7), 'fill'), []);
   assert.deepEqual(availableRoundModes(limited.slice(0, 5)), []);
 });
@@ -158,6 +158,27 @@ test('fill matches the Word as a whole word only, any case; multi-word Words wor
   }
   const pens = ['pen', 'cap', 'ink', 'nib', 'pad'].map((w, i) => ({ word: w, ipa: '', meaning: `n${i}`, example: `Open ${w}s and ${w}cil.` }));
   assert.deepEqual(new Set(makeRound(pens, seeded(2)).map((q) => q.type)), new Set(['listen']));
+});
+
+test('spell Round: 5 distinct Words to type, typed text checked loosely', () => {
+  for (let s = 1; s <= 20; s++) {
+    for (const { id } of PLACES) {
+      const round = makeRound(sample[id], seeded(s), 'spell');
+      assert.equal(round.length, 5);
+      assert.equal(new Set(round.map((q) => q.word.word)).size, 5);
+      for (const q of round) {
+        assert.equal(q.type, 'spell');
+        assert.deepEqual(q.options, []);
+        assert.ok(isCorrect(q, q.word.word));
+      }
+    }
+  }
+  const q = { type: 'spell', word: { word: 'X-ray' }, options: [], answer: 'X-ray' };
+  for (const typed of ['X-ray', 'x-ray', ' x ray ', 'XRAY']) assert.ok(isCorrect(q, typed), typed);
+  for (const typed of ['x-rays', 'xay', '', undefined, 0]) assert.ok(!isCorrect(q, typed), String(typed));
+  const fresh = { type: 'spell', word: { word: 'fresh air' }, options: [], answer: 'fresh air' };
+  assert.ok(isCorrect(fresh, 'Fresh  Air'));
+  assert.deepEqual(scoreRound([q, q, fresh, fresh, q], ['x-ray', 'X ray', 'fresh air', 'fresh', 'xray']), { correct: 4, star: true });
 });
 
 const fakeRound = Array.from({ length: 5 }, () => ({ answer: 2 }));

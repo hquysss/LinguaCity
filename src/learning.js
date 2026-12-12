@@ -100,10 +100,20 @@ const fillWords = (words) => distinctWords(words.filter(canFill));
 
 export function availableRoundModes(words) {
   if (distinctWords(words).length < ROUND_SIZE) return [];
-  return fillWords(words).length >= ROUND_SIZE ? ['mixed', 'listen', 'fill'] : ['mixed', 'listen'];
+  return fillWords(words).length >= ROUND_SIZE ? ['mixed', 'listen', 'fill', 'spell'] : ['mixed', 'listen', 'spell'];
+}
+
+// Spelling is checked loosely: case, spaces, hyphens and apostrophes do not count ("X-ray" = "x ray").
+const spelling = (s) => s.normalize('NFC').toLowerCase().replace(/[\s\-‐‑'’]+/g, '');
+
+/** Whether `pick` answers question `q`: an option index, or the typed text for a 'spell' question. */
+export function isCorrect(q, pick) {
+  if (q.type === 'spell') return typeof pick === 'string' && spelling(pick) === spelling(q.word.word);
+  return pick === q.answer;
 }
 
 function question(type, w, words, rand) {
+  if (type === 'spell') return { type, word: w, options: [], answer: w.word };
   const key = type === 'listen' ? 'meaning' : 'word';
   const right = w[key];
   const seen = new Set([right.toLowerCase()]);
@@ -123,10 +133,12 @@ function question(type, w, words, rand) {
 
 /**
  * Build a Round: ROUND_SIZE questions on distinct Words of one Place.
- * type 'listen' → options are meanings; type 'fill' → options are Words, `sentence` has the Word blanked.
- * Only Words whose example contains the Word as a whole word get 'fill'.
+ * type 'listen' → options are meanings; type 'fill' → options are Words, `sentence` has the Word blanked;
+ * type 'spell' → no options, the Learner types the Word they hear (`answer` is the Word, check with isCorrect).
+ * Only Words whose example contains the Word as a whole word get 'fill'. 'mixed' mixes 'listen' and 'fill'.
  * @param {{word, ipa, meaning, example}[]} words  @param {() => number} rand
- * @returns {{type: 'listen'|'fill', word, options: string[], answer: number, sentence?: string}[]}
+ * @param {'mixed'|'listen'|'fill'|'spell'} mode
+ * @returns {{type: 'listen'|'fill'|'spell', word, options: string[], answer: number|string, sentence?: string}[]}
  */
 export function makeRound(words, rand = Math.random, mode = 'mixed') {
   const pool = mode === 'fill' ? fillWords(words) : distinctWords(words);
@@ -146,9 +158,9 @@ export function makeRound(words, rand = Math.random, mode = 'mixed') {
   return shuffle(picked.map((w) => question(canFill(w) && fills-- > 0 ? 'fill' : 'listen', w, words, rand)), rand);
 }
 
-/** @param {{answer: number}[]} round  @param {number[]} picks  option index chosen per question */
+/** @param {{type?, answer}[]} round  @param {(number|string)[]} picks  option index (or typed text for 'spell') per question */
 export function scoreRound(round, picks) {
-  const correct = round.filter((q, i) => picks[i] === q.answer).length;
+  const correct = round.filter((q, i) => isCorrect(q, picks[i])).length;
   return { correct, star: correct >= STAR_THRESHOLD };
 }
 

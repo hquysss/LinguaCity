@@ -206,6 +206,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #pane-game .ok { color: #24663d; }
 #pane-game .bad { color: #922c38; }
 .game-example { display: block; margin-top: 2px; font-style: italic; }
+.q-ipa { color: var(--game-ink); font-size: 1.15rem; }
+.q-hint { margin: 12px 0 0; font-size: 0.9rem; color: var(--muted); }
+.q-hint strong { color: var(--ink); }
+.spell-form { display: flex; gap: 8px; margin: 12px 0 0; }
+#spell-input {
+  flex: 1; min-width: 0; min-height: 46px; padding: 8px 12px; font: inherit; font-size: 1.1rem;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+}
+#spell-input:focus { outline: 2px solid var(--place-color); outline-offset: 1px; }
+#spell-input.right { border-color: #3c9a5f; background: #e6f5ea; }
+#spell-input.wrong { border-color: #d1495b; background: #fdecea; }
+.game-skip {
+  margin: 8px 0 0; padding: 6px 2px; border: 0; background: transparent;
+  color: var(--muted); font-size: 0.85rem; text-decoration: underline;
+}
 button.primary, .game-secondary {
   border: 1px solid transparent; border-radius: 10px; padding: 10px 14px; min-height: 44px;
   font-weight: 650;
