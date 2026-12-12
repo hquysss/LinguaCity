@@ -5,6 +5,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
 import * as N from './names.js';
@@ -32,11 +34,13 @@ const C = {
   asphalt: '#454b54', paint: '#ffffff', iron: '#3e4441', plinth: '#bc8958', trunk: '#745035',
 };
 
-// --- Graphics quality: low (no shadows), medium, high. Saved per browser; ?quality= overrides.
+// --- Graphics quality: low (static shadows, no AO), medium, high. Saved per browser; ?quality= overrides.
+// The sun map is drawn once (and every few frames at high for the traffic), so even phones keep shadows.
+// ao: half-resolution contact shading from the scene's own depth, no extra scene pass.
 export const QUALITY = {
-  low: { shadows: 0, pixelRatio: 1 },
-  medium: { shadows: 1024, pixelRatio: 1.25 },
-  high: { shadows: 2048, pixelRatio: 2 },
+  low: { shadows: 1024, ao: false, pixelRatio: 1 },
+  medium: { shadows: 2048, ao: true, pixelRatio: 1.25 },
+  high: { shadows: 2048, ao: true, pixelRatio: 2 },
 };
 function pickQuality() {
   let q = new URLSearchParams(location.search).get('quality');
@@ -283,7 +287,7 @@ function buildPlace(place) {
   const trim = matte(C.trim, { vary: 0.03, bump: 0.2 });
   const stone = matte(C.stone, { vary: 0.08, bump: 0.7, scale: 5 });
   const wood = matte(C.wood, { pattern: 'planks', vary: 0.1 });
-  const glass = matte(C.glass, { rough: 0.6, vary: 0.02, bump: 0 });
+  const glass = matte(C.glass, { rough: 0.3, vary: 0.02, bump: 0 }); // glossy enough to catch the sky
   const front = s.d / 2;
 
   // Body on a stone base course, corner pilasters, cornice and string courses between floors.
@@ -666,7 +670,7 @@ export function createCity(container) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = Q.shadows > 0;
-  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // crisp contact edges; VSM blurred buildings off the ground
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -681,30 +685,28 @@ export function createCity(container) {
   scene.background = new THREE.CanvasTexture(bg);
   scene.background.colorSpace = THREE.SRGBColorSpace;
 
-  // Daylight: a light studio fill, a sky/ground hemisphere and a warm sun for clear, soft shadows.
-  if (quality !== 'low') {
-    const room = new RoomEnvironment();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(room, 0.04).texture;
-    scene.environmentIntensity = 0.12;
-    room.dispose();
-    pmrem.dispose();
-  }
-  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', quality === 'low' ? 0.94 : 0.56));
-  const sun = new THREE.DirectionalLight('#fff1dc', 2.55);
-  sun.position.set(24, 28, 16);
+  // Daylight: a studio environment (a one-off bake, cheap on phones too) for soft fill and reflections
+  // in glass and water, a sky/ground hemisphere, and a lower warm sun from the left so shadows fall
+  // sideways across the streets where the camera sees them, with lit and shaded sides on every block.
+  const room = new RoomEnvironment();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = 0.42;
+  room.dispose();
+  pmrem.dispose();
+  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', 0.32));
+  const sun = new THREE.DirectionalLight('#fff1dc', 2.8);
+  sun.position.set(-28, 21, 10);
   if (Q.shadows) {
     sun.castShadow = true;
-    // At medium quality only the stationary model casts shadows.
+    // Only the stationary model casts shadows, drawn once; high quality redraws it for the traffic.
     sun.shadow.autoUpdate = false;
     sun.shadow.needsUpdate = true;
     sun.shadow.mapSize.set(Q.shadows, Q.shadows);
-    Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 26, bottom: -26, near: 1, far: 100 });
-    sun.shadow.bias = -0.0004;
+    Object.assign(sun.shadow.camera, { left: -29, right: 29, top: 29, bottom: -29, near: 1, far: 100 });
+    sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
-    // Soften the cached map when it updates, keeping the penumbra stable as the camera moves.
-    sun.shadow.blurSamples = 6;
-    sun.shadow.radius = 2.5;
+    sun.shadow.radius = 1.5; // a narrow penumbra keeps buildings anchored to the ground
   }
   scene.add(sun);
 
@@ -743,6 +745,48 @@ export function createCity(container) {
   controls.maxPolarAngle = 1.25; // never below the horizon
   controls.minDistance = 14;
 
+  // Contact shading (medium/high): render the scene into a multisampled HDR target whose resolved depth
+  // feeds GTAO at half resolution (normals rebuilt from depth, so no second scene pass), then tone map
+  // to the screen. Dropped for good if the frame rate stays low at the lowest pixel density.
+  let aoOn = Q.ao && renderer.capabilities.isWebGL2;
+  let sceneTarget, mixTarget, ao, output;
+  if (aoOn) {
+    sceneTarget = new THREE.WebGLRenderTarget(1, 1, {
+      type: THREE.HalfFloatType, samples: Math.min(4, renderer.capabilities.maxSamples),
+      depthTexture: new THREE.DepthTexture(1, 1),
+    });
+    mixTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    ao = new GTAOPass(scene, camera, 1, 1, { depthTexture: sceneTarget.depthTexture });
+    ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.1, samples: 8 });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 });
+    ao.blendIntensity = 0.9;
+    output = new OutputPass();
+    output.renderToScreen = true;
+  }
+  const bufferSize = new THREE.Vector2();
+  function sizeTargets() {
+    if (!aoOn) return;
+    renderer.getDrawingBufferSize(bufferSize);
+    sceneTarget.setSize(bufferSize.x, bufferSize.y);
+    mixTarget.setSize(bufferSize.x, bufferSize.y);
+    ao.setSize(Math.max(1, Math.round(bufferSize.x / 2)), Math.max(1, Math.round(bufferSize.y / 2)));
+  }
+  function dropAo() {
+    aoOn = false;
+    for (const x of [sceneTarget, mixTarget, ao, output]) x.dispose();
+  }
+  function draw() {
+    if (!aoOn) {
+      renderer.render(scene, camera);
+      return;
+    }
+    renderer.setRenderTarget(sceneTarget);
+    renderer.render(scene, camera);
+    ao.render(renderer, mixTarget, sceneTarget);
+    output.render(renderer, null, mixTarget);
+    renderer.setRenderTarget(null);
+  }
+
   // The menu covers the left column (or a bottom strip on phones) and the learning panel the right side
   // while open: shift the projection centre into the free area with a view offset, eased when the panel
   // comes and goes, so the overview, flights and picking all centre on what is visible.
@@ -776,6 +820,7 @@ export function createCity(container) {
     renderer.setDrawingBufferSize(w, h, Math.min(devicePixelRatio, densityLimit, pixelBudget));
     renderer.domElement.style.width = w + 'px';
     renderer.domElement.style.height = h + 'px';
+    sizeTargets();
   }
   function resize() {
     sizeBuffers();
@@ -829,10 +874,13 @@ export function createCity(container) {
     lastFrame = now;
     const dt = Math.min(elapsed / 1000, 0.1);
     const density = renderer.getPixelRatio();
-    slowFrames = !panelOpen && density > 1 && elapsed > 40 ? slowFrames + 1 : 0;
+    slowFrames = !panelOpen && (density > 1 || aoOn) && elapsed > 40 ? slowFrames + 1 : 0;
     if (slowFrames >= 24) {
-      densityLimit = Math.max(1, density - 0.25);
-      sizeBuffers();
+      // Step the pixel density down first, then give up contact shading.
+      if (density > 1) {
+        densityLimit = Math.max(1, density - 0.25);
+        sizeBuffers();
+      } else dropAo();
       slowFrames = 0;
     }
     if (quality === 'high' && ++framesSinceShadow >= 3 && now - lastShadowUpdate >= 90) {
@@ -842,7 +890,7 @@ export function createCity(container) {
     }
     controls.update();
     for (const fn of ticks) fn(dt);
-    renderer.render(scene, camera);
+    draw();
   });
 
   return {
