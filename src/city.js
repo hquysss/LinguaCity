@@ -7,6 +7,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { addSky, daylight } from './sky.js';
 import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
 import * as N from './names.js';
@@ -674,16 +675,7 @@ export function createCity(container) {
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const bg = document.createElement('canvas');
-  bg.width = 2; bg.height = 256;
-  const bgc = bg.getContext('2d');
-  const grad = bgc.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#ead9c8');
-  grad.addColorStop(1, '#fff6e6');
-  bgc.fillStyle = grad;
-  bgc.fillRect(0, 0, 2, 256);
-  scene.background = new THREE.CanvasTexture(bg);
-  scene.background.colorSpace = THREE.SRGBColorSpace;
+  scene.background = daylight();
 
   // Daylight: a studio environment (a one-off bake, cheap on phones too) for soft fill and reflections
   // in glass and water, a sky/ground hemisphere, and a lower warm sun from the left so shadows fall
@@ -712,12 +704,6 @@ export function createCity(container) {
 
   buildScenery(scene);
   batchScenery(scene);
-  addExhibition(scene, MAP.depth);
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(350, 350), new THREE.MeshLambertMaterial({ color: '#e7c9a6' }));
-  table.rotation.x = -Math.PI / 2;
-  table.position.y = -1.73;
-  table.name = 'tabletop';
-  scene.add(table);
   const buildings = new Map();
   for (const place of PLACES) {
     const b = buildPlace(place);
@@ -733,9 +719,13 @@ export function createCity(container) {
     scene.traverse((o) => {
       if (!o.isMesh) return;
       o.receiveShadow = true;
-      o.castShadow = !['tabletop', 'sidewalks', 'curbs', 'flowers', 'markings', 'skyline-windows'].includes(o.name) && !o.material.transparent;
+      o.castShadow = !['sidewalks', 'curbs', 'flowers', 'markings', 'skyline-windows'].includes(o.name) && !o.material.transparent;
     });
   }
+
+  // The floating decorations stay out of the cached shadow map and building hit tests.
+  const tickSigns = addExhibition(scene, MAP.depth, lightHalos);
+  const tickSky = addSky(scene, MAP.depth);
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -839,7 +829,7 @@ export function createCity(container) {
   // Frame the whole model: target the board centre, back off until the board and its edge are in view.
   const corners = [];
   for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [-0.6, 4]) corners.push(new THREE.Vector3(x * (MAP.width / 2 + 0.3), y, z * (MAP.depth / 2 + 0.3)));
-  corners.push(new THREE.Vector3(0, 14.5, -MAP.depth / 2), new THREE.Vector3(0, -1.5, MAP.depth / 2 + 2));
+  corners.push(new THREE.Vector3(0, 16.9, -MAP.depth / 2 - 2), new THREE.Vector3(0, -2, MAP.depth / 2 + 2));
   const target = new THREE.Vector3(0, 3.15, 0);
   const dir = new THREE.Vector3(0, 0.45, 0.92).normalize();
   const free = { x0: -1 + (2 * inset.left) / container.clientWidth, y0: -1 + (2 * inset.bottom) / container.clientHeight };
@@ -857,6 +847,8 @@ export function createCity(container) {
   // Reuse the high-quality sun map between updates. Vehicles still move at the display rate.
   let lastShadowUpdate = -Infinity, framesSinceShadow = 0;
   const ticks = [tickWater, easeOffset];
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let skyTime = 0;
   let lastFrame = null;
   document.addEventListener('visibilitychange', () => {
     lastFrame = null;
@@ -884,6 +876,11 @@ export function createCity(container) {
     }
     // The flight can get closer to an entrance than the normal orbit limits.
     if (controls.enabled) controls.update();
+    if (!reducedMotion.matches) {
+      skyTime += dt;
+      tickSigns(skyTime);
+      tickSky(skyTime);
+    }
     for (const fn of ticks) fn(dt);
     draw();
   }
