@@ -1,49 +1,91 @@
 dia_diem,tu,phien_am,nghia,cau_vi_du
-school,timetable,/ˈtaɪmteɪbl/,thời khóa biểu,Our new timetable starts next Monday.
-school,assignment,/əˈsaɪnmənt/,bài tập được giao,I have to finish my history assignment tonight.
-school,principal,/ˈprɪnsəpl/,hiệu trưởng,The principal gave a speech at the opening ceremony.
-school,uniform,/ˈjuːnɪfɔːm/,đồng phục,Students must wear their uniform every Monday.
-school,semester,/sɪˈmestə(r)/,học kỳ,The first semester ends in January.
-school,classmate,/ˈklɑːsmeɪt/,bạn cùng lớp,My classmate helped me with the maths homework.
-school,revise,/rɪˈvaɪz/,ôn tập,I need to revise for the English test.
+school,timetable,/ˈtaɪmteɪbl/,thời khóa biểu,"According to the timetable, we have maths first on Tuesday."
+school,assignment,/əˈsaɪnmənt/,bài tập được giao,The teacher gave us a written assignment due next Friday.
+school,principal,/ˈprɪnsəpl/,hiệu trưởng,"As the head of our school, the principal gave a speech at the opening ceremony."
+school,uniform,/ˈjuːnɪfɔːm/,đồng phục,Students must wear their school uniform every Monday.
+school,semester,/sɪˈmestə(r)/,học kỳ,"The first semester ends in January, and the second one starts in February."
+school,classmate,/ˈklɑːsmeɪt/,bạn cùng lớp,"My classmate, who sits next to me, helped me with my maths homework."
+school,revise,/rɪˈvaɪz/,ôn tập,I need to revise for the English test tomorrow.
 school,absent,/ˈæbsənt/,vắng mặt,Lan was absent from class because she was ill.
-hospital,patient,/ˈpeɪʃnt/,bệnh nhân,The patient is waiting to see the doctor.
-hospital,nurse,/nɜːs/,y tá,A nurse checked my temperature.
-hospital,emergency,/ɪˈmɜːdʒənsi/,cấp cứu,Call an ambulance in an emergency.
+school,canteen,/kænˈtiːn/,căng tin,We have lunch in the school canteen at noon.
+school,extracurricular,/ˌekstrəkəˈrɪkjələ(r)/,ngoại khóa,I joined the robotics club as an extracurricular activity.
+school,graduate,/ˈɡrædʒueɪt/,tốt nghiệp,My brother will graduate from high school next June.
+school,scholarship,/ˈskɒləʃɪp/,học bổng,She won a scholarship to study in Australia.
+school,attendance,/əˈtendəns/,sự chuyên cần,Our class had perfect attendance this month: nobody missed a single day.
+school,deadline,/ˈdedlaɪn/,hạn chót,"The deadline for the project is this Friday, so don't be late."
+school,laboratory,/ləˈbɒrətri/,phòng thí nghiệm,We did a chemistry experiment in the school laboratory.
+hospital,patient,/ˈpeɪʃnt/,bệnh nhân,The doctor examined the patient and gave her some medicine.
+hospital,nurse,/nɜːs/,y tá,The nurse gave me an injection and told me to rest.
+hospital,emergency,/ɪˈmɜːdʒənsi/,tình huống cấp cứu,"In an emergency, call 115 for an ambulance."
 hospital,injury,/ˈɪndʒəri/,chấn thương,He got a knee injury while playing football.
-hospital,surgeon,/ˈsɜːdʒən/,bác sĩ phẫu thuật,The surgeon operated on my grandfather yesterday.
-hospital,ward,/wɔːd/,khu bệnh,My aunt is staying in the children's ward.
-hospital,recover,/rɪˈkʌvə(r)/,hồi phục,She needs two weeks to recover from the flu.
+hospital,surgeon,/ˈsɜːdʒən/,bác sĩ phẫu thuật,The surgeon operated on my grandfather's heart yesterday.
+hospital,ward,/wɔːd/,khu bệnh,My aunt is staying in the children's ward on the third floor.
+hospital,recover,/rɪˈkʌvə(r)/,hồi phục,She needs two weeks to fully recover from the flu.
 hospital,symptom,/ˈsɪmptəm/,triệu chứng,A high fever is a common symptom of the flu.
-supermarket,aisle,/aɪl/,lối đi giữa các kệ hàng,You can find rice in aisle five.
-supermarket,trolley,/ˈtrɒli/,xe đẩy hàng,She pushed the trolley to the checkout.
-supermarket,checkout,/ˈtʃekaʊt/,quầy thanh toán,There was a long queue at the checkout.
-supermarket,receipt,/rɪˈsiːt/,hóa đơn,Keep your receipt in case you want to return it.
-supermarket,discount,/ˈdɪskaʊnt/,giảm giá,Students get a ten percent discount here.
-supermarket,frozen,/ˈfrəʊzn/,đông lạnh,We bought some frozen fish for dinner.
-supermarket,expiry date,/ɪkˈspaɪəri deɪt/,hạn sử dụng,Always check the expiry date on the milk.
+hospital,ambulance,/ˈæmbjələns/,xe cứu thương,The ambulance arrived quickly with its siren on.
+hospital,prescription,/prɪˈskrɪpʃn/,đơn thuốc,The doctor wrote a prescription for some antibiotics.
+hospital,appointment,/əˈpɔɪntmənt/,lịch hẹn khám,I made an appointment to see the dentist at 9 a.m.
+hospital,bandage,/ˈbændɪdʒ/,băng gạc,The nurse wrapped a bandage around my cut finger.
+hospital,operation,/ˌɒpəˈreɪʃn/,ca phẫu thuật,The surgeon performed a three-hour operation on his heart.
+hospital,X-ray,/ˈeks reɪ/,phim chụp X-quang,The X-ray showed that my arm was broken.
+hospital,temperature,/ˈtemprətʃə(r)/,nhiệt độ cơ thể,"Your temperature is 39 degrees, so you have a fever."
+supermarket,aisle,/aɪl/,lối đi giữa các kệ hàng,You can find rice and noodles in aisle five.
+supermarket,trolley,/ˈtrɒli/,xe đẩy hàng,She pushed the trolley full of food to the checkout.
+supermarket,checkout,/ˈtʃekaʊt/,quầy thanh toán,"I paid at the self-service checkout, so I didn't have to wait."
+supermarket,receipt,/rɪˈsiːt/,hóa đơn,Keep your receipt in case you want to return something.
+supermarket,discount,/ˈdɪskaʊnt/,giảm giá,Students get a ten percent discount on Tuesdays.
+supermarket,frozen,/ˈfrəʊzn/,đông lạnh,We bought some frozen fish and kept it in the freezer.
+supermarket,expiry date,/ɪkˈspaɪəri deɪt/,hạn sử dụng,Always check the expiry date on the milk before you buy it.
 supermarket,dairy,/ˈdeəri/,sản phẩm từ sữa,Cheese and yoghurt are in the dairy section.
-cafe,menu,/ˈmenjuː/,thực đơn,"Could I see the menu, please?"
-cafe,latte,/ˈlɑːteɪ/,cà phê sữa kiểu Ý,I'd like a hot latte with less sugar.
-cafe,barista,/bəˈriːstə/,người pha chế cà phê,The barista made a heart shape in my coffee.
-cafe,takeaway,/ˈteɪkəweɪ/,mang đi,Is that for here or takeaway?
-cafe,pastry,/ˈpeɪstri/,bánh ngọt nướng,She ordered a pastry with her tea.
-cafe,order,/ˈɔːdə(r)/,gọi món,Are you ready to order now?
+supermarket,cashier,/kæˈʃɪə(r)/,nhân viên thu ngân,The cashier scanned my items and gave me my change.
+supermarket,bargain,/ˈbɑːɡən/,món hời,"I got this rice cooker for half price, so it was a bargain."
+supermarket,weigh,/weɪ/,cân,Please weigh the apples on the scale before you pay.
+supermarket,queue,/kjuː/,hàng người xếp hàng,Please join the back of the queue and wait your turn.
+supermarket,loaf,/ləʊf/,ổ (bánh mì),I bought a loaf of bread for breakfast.
+supermarket,reusable,/ˌriːˈjuːzəbl/,dùng lại được,Bring a reusable bag so you don't need a plastic one.
+supermarket,brand,/brænd/,nhãn hiệu,This brand of instant noodles is very popular in Vietnam.
+cafe,menu,/ˈmenjuː/,thực đơn,Let me look at the menu and decide what to drink.
+cafe,latte,/ˈlɑːteɪ/,cà phê sữa kiểu Ý,A latte is made with strong coffee and lots of hot milk.
+cafe,barista,/bəˈriːstə/,người pha chế cà phê,The barista drew a heart in the milk foam of my coffee.
+cafe,takeaway,/ˈteɪkəweɪ/,đồ mang đi,"I don't have time to sit down, so I'll get my coffee as a takeaway."
+cafe,pastry,/ˈpeɪstri/,bánh ngọt nướng,A croissant is a French pastry made with lots of butter.
+cafe,order,/ˈɔːdə(r)/,gọi món,"Are you ready to order, or do you need a few more minutes?"
 cafe,iced,/aɪst/,có đá,I always drink iced coffee in summer.
-cafe,refill,/ˈriːfɪl/,rót thêm,Can I get a free refill of my tea?
-library,borrow,/ˈbɒrəʊ/,mượn,You can borrow three books at a time.
-library,return,/rɪˈtɜːn/,trả lại,Please return the books before Friday.
+cafe,refill,/ˈriːfɪl/,sự rót thêm,Can I get a free refill of my tea?
+cafe,tip,/tɪp/,tiền boa,We left a small tip for the friendly waiter.
+cafe,bill,/bɪl/,hóa đơn tính tiền,"After we finished our drinks, we asked for the bill and paid."
+cafe,counter,/ˈkaʊntə(r)/,quầy,"Please order and pay at the counter, then find a table."
+cafe,cosy,/ˈkəʊzi/,ấm cúng,This small cafe is so cosy with its soft sofas and warm lights.
+cafe,sip,/sɪp/,ngụm nhỏ,"The tea is very hot, so take a small sip first."
+cafe,smoothie,/ˈsmuːði/,sinh tố,"I blended banana, mango and yoghurt to make a smoothie."
+cafe,customer,/ˈkʌstəmə(r)/,khách hàng,The cafe gives every customer a free cookie on their birthday.
+library,borrow,/ˈbɒrəʊ/,mượn,"With a library card, you can borrow up to three books and take them home."
+library,return,/rɪˈtɜːn/,trả lại,"Please return the books before Friday, or you will have to pay a fine."
 library,librarian,/laɪˈbreəriən/,thủ thư,The librarian helped me find a book about space.
-library,shelf,/ʃelf/,kệ sách,Dictionaries are on the top shelf.
-library,overdue,/ˌəʊvəˈdjuː/,quá hạn,This book is overdue so you must pay a small fine.
-library,novel,/ˈnɒvl/,tiểu thuyết,I'm reading a novel by a Vietnamese writer.
+library,shelf,/ʃelf/,kệ sách,"Dictionaries are on the top shelf, so you may need a ladder."
+library,overdue,/ˌəʊvəˈdjuː/,quá hạn,"This book is two weeks overdue, so you must pay a small fine."
+library,novel,/ˈnɒvl/,tiểu thuyết,I'm reading an exciting novel about a detective in London.
 library,quiet,/ˈkwaɪət/,yên tĩnh,Please keep quiet in the reading room.
-library,reference,/ˈrefrəns/,tài liệu tham khảo,You cannot take reference books home.
-park,bench,/bentʃ/,ghế dài,We sat on a bench under a big tree.
-park,pond,/pɒnd/,ao,There are some ducks in the pond.
-park,jog,/dʒɒɡ/,chạy bộ,My father likes to jog in the park every morning.
-park,picnic,/ˈpɪknɪk/,buổi dã ngoại,Let's have a picnic on the grass this weekend.
-park,playground,/ˈpleɪɡraʊnd/,sân chơi,Children are playing in the playground.
-park,fountain,/ˈfaʊntən/,đài phun nước,The fountain in the middle of the park is beautiful.
-park,litter,/ˈlɪtə(r)/,xả rác,Please do not litter in the park.
-park,path,/pɑːθ/,lối đi bộ,Follow the path to get to the bridge.
+library,reference,/ˈrefrəns/,tài liệu tham khảo,You cannot take reference books home; you must read them here.
+library,catalogue,/ˈkætəlɒɡ/,danh mục sách,Search the online catalogue to see if the book is available.
+library,magazine,/ˌmæɡəˈziːn/,tạp chí,A new issue of this science magazine comes out every month.
+library,author,/ˈɔːθə(r)/,tác giả,Nguyen Nhat Anh is a popular author of books for teenagers.
+library,renew,/rɪˈnjuː/,gia hạn,"Your book is due tomorrow, but you can renew it online to keep it for another week."
+library,biography,/baɪˈɒɡrəfi/,tiểu sử,This biography tells the true story of Marie Curie's life.
+library,photocopy,/ˈfəʊtəʊkɒpi/,phô tô,I need to photocopy these two pages for my project.
+library,chapter,/ˈtʃæptə(r)/,chương sách,I've just finished the first chapter of the book.
+park,bench,/bentʃ/,ghế dài,There's a bench under the tree where my grandparents like to sit.
+park,pond,/pɒnd/,ao,Some ducks and fish live in the pond.
+park,jog,/dʒɒɡ/,chạy bộ,Put on your running shoes and let's jog around the park.
+park,picnic,/ˈpɪknɪk/,buổi dã ngoại,Let's pack some sandwiches and fruit for a picnic on the grass.
+park,playground,/ˈpleɪɡraʊnd/,sân chơi,Children are playing on the swings in the playground.
+park,fountain,/ˈfaʊntən/,đài phun nước,Water shoots up from the fountain in the middle of the park.
+park,litter,/ˈlɪtə(r)/,xả rác,Please do not litter; put your rubbish in the bin.
+park,path,/pɑːθ/,lối đi bộ,A narrow path goes through the trees and around the pond.
+park,bridge,/brɪdʒ/,cây cầu,We walked across the small wooden bridge over the pond.
+park,lawn,/lɔːn/,bãi cỏ,The gardener cuts the lawn every Saturday.
+park,kite,/kaɪt/,con diều,My little brother is flying a red kite in the wind.
+park,basketball court,/ˈbɑːskɪtbɔːl kɔːt/,sân bóng rổ,We played a match on the basketball court until it got dark.
+park,stroll,/strəʊl/,đi dạo,My grandparents don't run any more; they just stroll slowly around the park after dinner.
+park,squirrel,/ˈskwɪrəl/,con sóc,A squirrel ran up the tree with a nut in its mouth.
+park,fresh air,/ˌfreʃ ˈeə(r)/,không khí trong lành,Let's go outside and get some fresh air.

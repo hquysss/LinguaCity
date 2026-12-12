@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { availableRoundModes, parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
+import { availableRoundModes, isCorrect, markWords, parseDialogueCsv, parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
 import { PLACES } from './places.js';
 
 const HEADER = 'dia_diem,tu,phien_am,nghia,cau_vi_du';
@@ -70,7 +70,7 @@ const sample = parseVocabCsv(readFileSync(new URL('../public/vocab.csv', import.
 
 test('all Places support full practice rounds for listening and filling blanks', () => {
   for (const { id } of PLACES) {
-    assert.deepEqual(availableRoundModes(sample[id]), ['mixed', 'listen', 'fill']);
+    assert.deepEqual(availableRoundModes(sample[id]), ['mixed', 'listen', 'fill', 'spell']);
     for (const mode of ['listen', 'fill']) {
       const round = makeRound(sample[id], seeded(7), mode);
       assert.equal(round.length, 5);
@@ -90,7 +90,7 @@ test('fill practice requires five distinct fillable Words', () => {
   const duplicate = { ...words[0], meaning: 'nghĩa khác', word: words[0].word.toUpperCase() };
   const nonFillable = { ...sample.cafe[5], example: 'We are ready.' };
   const limited = [...words.slice(0, 4), duplicate, nonFillable];
-  assert.deepEqual(availableRoundModes(limited), ['mixed', 'listen']);
+  assert.deepEqual(availableRoundModes(limited), ['mixed', 'listen', 'spell']);
   assert.deepEqual(makeRound(limited, seeded(7), 'fill'), []);
   assert.deepEqual(availableRoundModes(limited.slice(0, 5)), []);
 });
@@ -160,6 +160,27 @@ test('fill matches the Word as a whole word only, any case; multi-word Words wor
   assert.deepEqual(new Set(makeRound(pens, seeded(2)).map((q) => q.type)), new Set(['listen']));
 });
 
+test('spell Round: 5 distinct Words to type, typed text checked loosely', () => {
+  for (let s = 1; s <= 20; s++) {
+    for (const { id } of PLACES) {
+      const round = makeRound(sample[id], seeded(s), 'spell');
+      assert.equal(round.length, 5);
+      assert.equal(new Set(round.map((q) => q.word.word)).size, 5);
+      for (const q of round) {
+        assert.equal(q.type, 'spell');
+        assert.deepEqual(q.options, []);
+        assert.ok(isCorrect(q, q.word.word));
+      }
+    }
+  }
+  const q = { type: 'spell', word: { word: 'X-ray' }, options: [], answer: 'X-ray' };
+  for (const typed of ['X-ray', 'x-ray', ' x ray ', 'XRAY']) assert.ok(isCorrect(q, typed), typed);
+  for (const typed of ['x-rays', 'xay', '', undefined, 0]) assert.ok(!isCorrect(q, typed), String(typed));
+  const fresh = { type: 'spell', word: { word: 'fresh air' }, options: [], answer: 'fresh air' };
+  assert.ok(isCorrect(fresh, 'Fresh  Air'));
+  assert.deepEqual(scoreRound([q, q, fresh, fresh, q], ['x-ray', 'X ray', 'fresh air', 'fresh', 'xray']), { correct: 4, star: true });
+});
+
 const fakeRound = Array.from({ length: 5 }, () => ({ answer: 2 }));
 test('4/5 correct earns a Star, 3/5 does not', () => {
   assert.deepEqual(scoreRound(fakeRound, [2, 2, 2, 2, 0]), { correct: 4, star: true });
@@ -204,4 +225,43 @@ test('L.E.A.R.N: Explore and Apply add up; Resolve follows the Star and goes on 
   assert.deepEqual(done(learnSteps({}, 'cafe', starred)), ['resolve']); // Star from an earlier visit
   assert.deepEqual(done(learnSteps(learn, 'cafe', starred)), ['locate', 'explore', 'apply', 'resolve']);
   assert.deepEqual(done(learnSteps(learn, 'cafe', resetProgress())), ['locate', 'explore', 'apply']);
+});
+
+// --- Dialogues
+const DHEADER = 'dia_diem,vai,cau,nghia';
+
+test('shipped dialogue CSV parses with a conversation for every Place', () => {
+  const { places, errors } = parseDialogueCsv(readFileSync(new URL('../public/dialogues.csv', import.meta.url), 'utf8'));
+  assert.deepEqual(errors, []);
+  for (const { id } of PLACES) {
+    assert.ok(places[id]?.length >= 4, `${id} has too short a dialogue`);
+    assert.ok(new Set(places[id].map((l) => l.speaker)).size >= 2, `${id} needs two speakers`);
+  }
+});
+
+test('dialogue lines keep row order and quoted commas', () => {
+  const csv = [DHEADER, 'cafe,Barista,"Hi, what can I get you?","Chào, bạn dùng gì?"', 'cafe,Customer,A latte please.,Cho mình ly latte.'].join('\n');
+  const { places, errors } = parseDialogueCsv(csv);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(places.cafe, [
+    { speaker: 'Barista', line: 'Hi, what can I get you?', meaning: 'Chào, bạn dùng gì?' },
+    { speaker: 'Customer', line: 'A latte please.', meaning: 'Cho mình ly latte.' },
+  ]);
+});
+
+test('dialogue errors: missing column, unknown Place, empty cell, each with its line', () => {
+  assert.equal(parseDialogueCsv('dia_diem,vai,cau\ncafe,A,Hi.').errors[0].line, 1);
+  const { errors } = parseDialogueCsv([DHEADER, 'bakery,A,Hi.,Chào.', 'cafe,A,,Chào.', 'cafe,A,Hi.,Chào.'].join('\n'));
+  assert.deepEqual(errors.map((e) => e.line), [2, 3]);
+  assert.match(errors[0].message, /bakery/);
+  assert.match(errors[1].message, /cau/);
+});
+
+test('markWords marks whole Words in any case, longest first', () => {
+  const words = [{ word: 'date' }, { word: 'expiry date' }, { word: 'pen' }];
+  const pieces = markWords('Check the Expiry Date, then open the pen.', words);
+  assert.deepEqual(pieces.map((p) => [p.text, p.word?.word]), [
+    ['Check the ', undefined], ['Expiry Date', 'expiry date'], [', then open the ', undefined], ['pen', 'pen'], ['.', undefined],
+  ]);
+  assert.deepEqual(markWords('No words here.', []), [{ text: 'No words here.' }]);
 });

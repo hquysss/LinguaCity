@@ -1,6 +1,6 @@
 // Panel tabs, Minigame and Star menu.
 import { PLACES } from './places.js';
-import { availableRoundModes, makeRound, scoreRound, recordRound, resetProgress, ROUND_SIZE, STAR_THRESHOLD } from './learning.js';
+import { availableRoundModes, isCorrect, makeRound, scoreRound, recordRound, resetProgress, ROUND_SIZE, STAR_THRESHOLD } from './learning.js';
 import { getProgress, setProgress } from './progress.js';
 import { $, esc } from './dom.js';
 
@@ -8,7 +8,15 @@ const MODES = {
   mixed: { title: 'Lượt kết hợp', description: 'Nghe từ và điền từ vào câu.', icon: '✦' },
   listen: { title: 'Nghe và chọn nghĩa', description: 'Chọn nghĩa tiếng Việt của từ.', icon: '♪' },
   fill: { title: 'Điền từ vào câu', description: 'Chọn từ tiếng Anh hợp với ngữ cảnh.', icon: 'Aa' },
+  spell: { title: 'Nghe và gõ từ', description: 'Gõ lại từ tiếng Anh cho đúng chính tả.', icon: '⌨' },
 };
+
+// "9 chữ cái" or, for a multi-word Word, "2 từ · 9 chữ cái".
+function letterHint(word) {
+  const parts = word.split(/\s+/);
+  const letters = word.replace(/[^\p{L}]/gu, '').length;
+  return `${parts.length > 1 ? `${parts.length} từ · ` : ''}${letters} chữ cái`;
+}
 
 function renderStars() {
   const progress = getProgress();
@@ -20,6 +28,7 @@ function renderStars() {
 
 function revealAnswer(q) {
   const word = `<strong lang="en">${esc(q.word.word)}</strong>`;
+  if (q.type === 'spell') return `${word} <span class="ipa">${esc(q.word.ipa)}</span> · ${esc(q.word.meaning)}`;
   return q.type === 'listen'
     ? `${word} · ${esc(q.word.meaning)}`
     : `${word} · ${esc(q.word.meaning)}<span class="game-example" lang="en">${esc(q.word.example)}</span>`;
@@ -27,7 +36,7 @@ function revealAnswer(q) {
 
 /** Wire the learning tabs and return open(placeId, words) for the active Place. */
 export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
-  const tabs = [$('tab-words'), $('tab-game')];
+  const tabs = [$('tab-words'), $('tab-talk'), $('tab-game')];
   const panel = $('panel');
   const pane = $('pane-game');
   let placeId, words = [], modes = [], mode, round = [], picks = [], index = 0;
@@ -45,7 +54,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
       $(t.getAttribute('aria-controls')).hidden = !on;
     }
     stopSpeaking();
-    if (tab === tabs[1] && !round.length) renderStart();
+    if (tab === $('tab-game') && !round.length) renderStart();
     panel.scrollTop = 0;
   }
   for (const t of tabs) t.addEventListener('click', () => selectTab(t));
@@ -77,19 +86,15 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
 
   function renderQuestion() {
     const q = round[index];
+    if (q.type === 'spell') return renderSpell(q);
     const prompt = q.type === 'listen'
       ? `<h3 tabindex="-1"><span class="listen-label">Nghe từ và chọn nghĩa</span><span class="read-label">Đọc từ và chọn nghĩa</span></h3>
          <div class="q-listen"><strong class="listen-text" lang="en">${esc(q.word.word)}</strong>
            <button type="button" class="speak" data-act="replay"><span aria-hidden="true">♪</span> Nghe từ</button></div>`
       : `<h3 tabindex="-1">Điền từ vào chỗ trống</h3>
          <p class="q-sentence" lang="en">${esc(q.sentence).replaceAll('____', '<span class="game-blank">____</span>')}</p>`;
-    const segments = round.map((question, i) => {
-      const state = i < index ? (picks[i] === question.answer ? 'correct' : 'incorrect') : i === index ? 'current' : '';
-      return `<span class="${state}"></span>`;
-    });
     pane.innerHTML = `
-      <div class="game-meta"><span>${MODES[mode].title}</span><span>Câu ${index + 1}/${round.length}</span></div>
-      <div class="game-track" aria-hidden="true">${segments.join('')}</div>
+      ${progressHead()}
       <div class="game-prompt">${prompt}</div>
       <ol class="options">${q.options.map((o, k) => `
         <li><button type="button" data-pick="${k}" aria-keyshortcuts="${k + 1}" ${q.type === 'fill' ? 'lang="en"' : ''}>
@@ -100,17 +105,58 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
     if (q.type === 'listen') say(q.word.word);
   }
 
-  function answer(k) {
+  function progressHead() {
+    const segments = round.map((question, i) => {
+      const state = i < index ? (isCorrect(question, picks[i]) ? 'correct' : 'incorrect') : i === index ? 'current' : '';
+      return `<span class="${state}"></span>`;
+    });
+    return `
+      <div class="game-meta"><span>${MODES[mode].title}</span><span>Câu ${index + 1}/${round.length}</span></div>
+      <div class="game-track" aria-hidden="true">${segments.join('')}</div>`;
+  }
+
+  // Spelling: hear the Word (or, with no English voice, read its meaning and IPA) and type it.
+  function renderSpell(q) {
+    pane.innerHTML = `
+      ${progressHead()}
+      <div class="game-prompt">
+        <h3 tabindex="-1"><span class="listen-label">Nghe và gõ lại từ</span><span class="read-label">Đọc nghĩa và gõ từ tiếng Anh</span></h3>
+        <div class="q-listen">
+          <button type="button" class="speak" data-act="replay"><span aria-hidden="true">♪</span> Nghe lại</button>
+          <span class="read-label q-ipa">${esc(q.word.ipa)}</span>
+        </div>
+        <p class="q-hint">Nghĩa: <strong>${esc(q.word.meaning)}</strong> · ${letterHint(q.word.word)}<span class="read-label"> · bắt đầu bằng chữ <strong lang="en">${esc(q.word.word[0])}</strong></span></p>
+      </div>
+      <form class="spell-form">
+        <input id="spell-input" type="text" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off"
+          spellcheck="false" enterkeyhint="done" aria-label="Gõ từ tiếng Anh" placeholder="Gõ từ tiếng Anh…">
+        <button type="submit" class="primary">Kiểm tra</button>
+      </form>
+      <button type="button" class="game-skip" data-act="skip">Chịu, xem đáp án</button>
+      <p class="feedback" role="status"></p>`;
+    panel.scrollTop = 0;
+    $('spell-input').focus({ preventScroll: true });
+    say(q.word.word);
+  }
+
+  function answer(pick) {
     const q = round[index];
     if (!q || picks.length !== index) return;
     stopSpeaking();
-    picks.push(k);
-    const right = k === q.answer;
+    picks.push(pick);
+    const right = isCorrect(q, pick);
     pane.querySelector('.game-track .current').className = right ? 'correct' : 'incorrect';
     for (const [j, button] of pane.querySelectorAll('[data-pick]').entries()) {
       button.disabled = true;
       if (j === q.answer) button.classList.add('right');
-      else if (j === k) button.classList.add('wrong');
+      else if (j === pick) button.classList.add('wrong');
+    }
+    const input = pane.querySelector('#spell-input');
+    if (input) {
+      input.readOnly = true;
+      input.classList.add(right ? 'right' : 'wrong');
+      for (const b of pane.querySelectorAll('.spell-form button, .game-skip')) b.disabled = true;
+      pane.querySelector('.game-skip').hidden = true;
     }
     const feedback = pane.querySelector('.feedback');
     feedback.classList.add(right ? 'ok' : 'bad');
@@ -156,11 +202,23 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
             Câu ${i + 1} · ${picks[i] === q.answer ? 'Đúng' : 'Chưa đúng'}
           </div>
           <div>${revealAnswer(q)}</div>
-          ${picks[i] !== q.answer ? `<small>Bạn chọn <span ${q.type === 'fill' ? 'lang="en"' : ''}>${esc(q.options[picks[i]])}</span></small>` : ''}
+          ${isCorrect(q, picks[i]) ? '' : yourPick(q, picks[i])}
         </li>`).join('')}
       </ol>`;
     focusScreen();
   }
+
+  function yourPick(q, pick) {
+    if (q.type !== 'spell') return `<small>Bạn chọn <span ${q.type === 'fill' ? 'lang="en"' : ''}>${esc(q.options[pick])}</span></small>`;
+    return pick.trim() ? `<small>Bạn gõ <span lang="en">${esc(pick.trim())}</span></small>` : '<small>Bạn bỏ qua câu này</small>';
+  }
+
+  pane.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const typed = $('spell-input').value;
+    if (typed.trim()) answer(typed);
+    else $('spell-input').focus();
+  });
 
   pane.addEventListener('click', (e) => {
     const pick = e.target.closest('[data-pick]');
@@ -178,6 +236,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
 
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'replay') say(round[index].word.word);
+    if (act === 'skip') answer('');
     if (act === 'next') {
       stopSpeaking();
       index++;

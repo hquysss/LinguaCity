@@ -1,0 +1,46 @@
+dia_diem,vai,cau,nghia
+school,Lan,Hi Minh! Have you finished the history assignment yet?,Chào Minh! Cậu làm xong bài tập lịch sử chưa?
+school,Minh,Not yet. When is the deadline?,Chưa. Hạn chót là khi nào nhỉ?
+school,Lan,"This Friday, so we still have three days.","Thứ Sáu này, nên tụi mình vẫn còn ba ngày."
+school,Minh,Good. I also need to revise for the English test on Thursday.,Ổn. Tớ cũng phải ôn bài cho bài kiểm tra tiếng Anh hôm thứ Năm.
+school,Lan,Me too. Why don't we study together after school?,Tớ cũng vậy. Sao tụi mình không học chung sau giờ học nhỉ?
+school,Minh,Great idea. Let's meet in the canteen and have a snack first.,"Ý hay đấy. Gặp nhau ở căng tin, ăn nhẹ chút đã."
+school,Lan,Sure. See you at half past four!,Được. Hẹn gặp cậu lúc bốn rưỡi nhé!
+hospital,Nurse,Good morning. How can I help you?,Chào buổi sáng. Tôi có thể giúp gì cho bạn?
+hospital,Patient,I've had a headache and a high fever since yesterday.,Cháu bị đau đầu và sốt cao từ hôm qua ạ.
+hospital,Nurse,Let me check your temperature. It's 38.5 degrees. Do you have any other symptoms?,"Để tôi đo nhiệt độ cho bạn. 38,5 độ. Bạn còn triệu chứng nào khác không?"
+hospital,Patient,"Yes, I have a sore throat and I feel very tired.","Dạ có, cháu bị đau họng và thấy rất mệt."
+hospital,Nurse,It may be the flu. The doctor will see you in ten minutes.,Có thể bạn bị cúm. Mười phút nữa bác sĩ sẽ khám cho bạn.
+hospital,Patient,Thank you. Will I need any medicine?,Cảm ơn cô. Cháu có cần uống thuốc không ạ?
+hospital,Nurse,"The doctor will probably write you a prescription. Drink lots of water and get some rest, and you'll recover soon.","Có lẽ bác sĩ sẽ kê đơn thuốc cho bạn. Uống nhiều nước, nghỉ ngơi là bạn sẽ sớm khỏi thôi."
+supermarket,Customer,"Excuse me, where can I find frozen fish?","Xin lỗi, cá đông lạnh để ở đâu vậy ạ?"
+supermarket,Assistant,"It's in aisle seven, next to the dairy section.","Ở lối số bảy, cạnh khu sản phẩm từ sữa."
+supermarket,Customer,Thanks. Is there a discount on fruit today?,Cảm ơn. Hôm nay trái cây có giảm giá không ạ?
+supermarket,Assistant,"Yes, apples are twenty percent off until Sunday. It's a real bargain!","Có, táo giảm hai mươi phần trăm đến hết Chủ nhật. Hời lắm đó!"
+supermarket,Customer,"Great, I'll take some. Do I need to weigh them myself?","Tuyệt, tôi lấy một ít. Tôi có phải tự cân không?"
+supermarket,Assistant,"Yes, please use the scale over there before you go to the checkout.","Có, bạn dùng cái cân đằng kia trước khi ra quầy thanh toán nhé."
+supermarket,Customer,OK. Can I pay by card?,Được. Tôi trả bằng thẻ được không?
+supermarket,Assistant,Of course. And don't forget to keep your receipt.,Tất nhiên rồi. Và đừng quên giữ hóa đơn nhé.
+cafe,Barista,Hi there! What can I get for you?,Chào bạn! Bạn muốn dùng gì?
+cafe,Customer,"Could I have an iced latte, please?",Cho mình một ly latte đá nhé.
+cafe,Barista,Sure. Would you like a small or a large one?,Được. Bạn muốn ly nhỏ hay ly lớn?
+cafe,Customer,"A large one, please. I'd also like a chocolate pastry.",Ly lớn nhé. Mình lấy thêm một bánh sô-cô-la nữa.
+cafe,Barista,Would you like to have it here or take it away?,Bạn dùng ở đây hay mang đi?
+cafe,Customer,I'll have it here. How much is that?,Mình dùng ở đây. Hết bao nhiêu vậy?
+cafe,Barista,"That's eighty-five thousand dong. Please wait at the counter, and I'll call you when it's ready.","Của bạn tám mươi lăm nghìn đồng. Bạn chờ ở quầy, xong mình gọi nhé."
+cafe,Customer,Thank you!,Cảm ơn bạn!
+library,Student,"Excuse me, I'm looking for a book about space for my science project.","Dạ, cháu đang tìm một cuốn sách về vũ trụ cho dự án khoa học ạ."
+library,Librarian,"Let me check the catalogue. Yes, we have three. They're on the second shelf in the science section.","Để cô xem danh mục sách. Có, thư viện có ba cuốn. Ở kệ thứ hai trong khu khoa học."
+library,Student,Great! How many books can I borrow?,Tuyệt quá! Cháu được mượn mấy cuốn ạ?
+library,Librarian,You can borrow up to three books for two weeks.,Cháu được mượn tối đa ba cuốn trong hai tuần.
+library,Student,What if I need them for longer?,Nếu cháu cần lâu hơn thì sao ạ?
+library,Librarian,"You can renew them online. But if you return them late, you'll have to pay a small fine.",Cháu có thể gia hạn trên mạng. Nhưng nếu trả trễ thì sẽ bị phạt một khoản nhỏ.
+library,Student,I see. Thank you so much!,Cháu hiểu rồi. Cảm ơn cô nhiều ạ!
+library,Librarian,You're welcome. And please keep quiet in the reading room.,Không có gì. Và nhớ giữ yên lặng trong phòng đọc nhé.
+park,Nam,It's a lovely day! Do you want to go to Green Park?,Trời đẹp quá! Cậu có muốn ra Green Park không?
+park,Hoa,Sure! We could have a picnic by the pond.,Có chứ! Tụi mình có thể đi dã ngoại cạnh ao.
+park,Nam,Good idea. I'll bring some sandwiches and a bottle of water.,Ý hay đó. Tớ sẽ mang bánh mì kẹp với một chai nước.
+park,Hoa,Let's bring my brother's kite too. It's quite windy today.,Mang theo con diều của em tớ nữa. Hôm nay gió khá to.
+park,Nam,"OK. After lunch, we can walk across the bridge and play basketball.","Được. Ăn trưa xong, tụi mình đi qua cầu rồi chơi bóng rổ."
+park,Hoa,"Perfect. But remember, we shouldn't litter. Let's take our rubbish home.",Tuyệt. Nhưng nhớ là không được xả rác. Mình mang rác về nhà nhé.
+park,Nam,Of course. See you at the fountain at ten!,Tất nhiên. Hẹn cậu ở đài phun nước lúc mười giờ!

@@ -34,21 +34,26 @@ function splitCsv(text) {
  * Parse vocabulary CSV text.
  * @returns {{ places: Record<string, {word, ipa, meaning, example}[]>, errors: {line: number, message: string}[] }}
  */
-export function parseVocabCsv(text) {
+// Split CSV text into body rows of trimmed values in `columns` order, or a line-1 error when the header lacks one.
+function readTable(text, columns) {
   const [header, ...body] = splitCsv(text.replace(/^﻿/, ''));
+  const names = (header?.cells ?? []).map((c) => c.trim().toLowerCase());
+  const missing = columns.filter((c) => !names.includes(c));
+  if (missing.length) {
+    return { rows: [], error: { line: 1, message: `Dòng tiêu đề thiếu cột: ${missing.join(', ')}. Cần đủ ${columns.length} cột: ${columns.join(', ')}.` } };
+  }
+  const idx = columns.map((c) => names.indexOf(c));
+  return { rows: body.map(({ cells, line }) => ({ line, values: idx.map((i) => (cells[i] ?? '').trim()) })) };
+}
+
+export function parseVocabCsv(text) {
   const places = {};
   const errors = [];
-  const names = (header?.cells ?? []).map((c) => c.trim().toLowerCase());
-  const missing = COLUMNS.filter((c) => !names.includes(c));
-  if (missing.length) {
-    errors.push({ line: 1, message: `Dòng tiêu đề thiếu cột: ${missing.join(', ')}. Cần đủ 5 cột: ${COLUMNS.join(', ')}.` });
-    return { places, errors };
-  }
-  const idx = COLUMNS.map((c) => names.indexOf(c));
+  const { rows, error } = readTable(text, COLUMNS);
+  if (error) return { places, errors: [error] };
   const seenMeaning = new Map();
   const firstLine = {};
-  for (const { cells, line } of body) {
-    const [placeId, word, ipa, meaning, example] = idx.map((i) => (cells[i] ?? '').trim());
+  for (const { line, values: [placeId, word, ipa, meaning, example] } of rows) {
     if (!PLACE_IDS.includes(placeId)) {
       errors.push({ line, message: `Mã Địa điểm "${placeId}" không tồn tại. Mã hợp lệ: ${PLACE_IDS.join(', ')}.` });
       continue;
@@ -77,6 +82,52 @@ export function parseVocabCsv(text) {
   return { places, errors };
 }
 
+// --- Dialogues: one short conversation per Place, in row order. A Place without rows just has none.
+const DIALOGUE_COLUMNS = ['dia_diem', 'vai', 'cau', 'nghia'];
+
+/**
+ * Parse dialogue CSV text (columns dia_diem, vai, cau, nghia).
+ * @returns {{ places: Record<string, {speaker, line, meaning}[]>, errors: {line: number, message: string}[] }}
+ */
+export function parseDialogueCsv(text) {
+  const places = {};
+  const errors = [];
+  const { rows, error } = readTable(text, DIALOGUE_COLUMNS);
+  if (error) return { places, errors: [error] };
+  for (const { line, values: [placeId, speaker, sentence, meaning] } of rows) {
+    if (!PLACE_IDS.includes(placeId)) {
+      errors.push({ line, message: `Mã Địa điểm "${placeId}" không tồn tại. Mã hợp lệ: ${PLACE_IDS.join(', ')}.` });
+      continue;
+    }
+    const empty = [['vai', speaker], ['cau', sentence], ['nghia', meaning]].filter(([, v]) => !v).map(([c]) => c);
+    if (empty.length) {
+      errors.push({ line, message: `Thiếu nội dung ở cột: ${empty.join(', ')}.` });
+      continue;
+    }
+    (places[placeId] ??= []).push({ speaker, line: sentence, meaning });
+  }
+  return { places, errors };
+}
+
+/**
+ * Split `text` into pieces, marking where a Word of `words` appears as a whole word (any case).
+ * Longer Words win ("expiry date" before "date"). @returns {{text: string, word?: object}[]}
+ */
+export function markWords(text, words) {
+  const sorted = distinctWords(words).sort((a, b) => b.word.length - a.word.length);
+  if (!sorted.length) return [{ text }];
+  const re = new RegExp(String.raw`(?<![\p{L}\p{N}])(?:${sorted.map((w) => escRe(w.word)).join('|')})(?![\p{L}\p{N}])`, 'giu');
+  const pieces = [];
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > at) pieces.push({ text: text.slice(at, m.index) });
+    pieces.push({ text: m[0], word: sorted.find((w) => w.word.toLowerCase() === m[0].toLowerCase()) });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) pieces.push({ text: text.slice(at) });
+  return pieces;
+}
+
 // --- Minigame
 export const ROUND_SIZE = 5;
 export const STAR_THRESHOLD = 4;
@@ -100,10 +151,20 @@ const fillWords = (words) => distinctWords(words.filter(canFill));
 
 export function availableRoundModes(words) {
   if (distinctWords(words).length < ROUND_SIZE) return [];
-  return fillWords(words).length >= ROUND_SIZE ? ['mixed', 'listen', 'fill'] : ['mixed', 'listen'];
+  return fillWords(words).length >= ROUND_SIZE ? ['mixed', 'listen', 'fill', 'spell'] : ['mixed', 'listen', 'spell'];
+}
+
+// Spelling is checked loosely: case, spaces, hyphens and apostrophes do not count ("X-ray" = "x ray").
+const spelling = (s) => s.normalize('NFC').toLowerCase().replace(/[\s\-‐‑'’]+/g, '');
+
+/** Whether `pick` answers question `q`: an option index, or the typed text for a 'spell' question. */
+export function isCorrect(q, pick) {
+  if (q.type === 'spell') return typeof pick === 'string' && spelling(pick) === spelling(q.word.word);
+  return pick === q.answer;
 }
 
 function question(type, w, words, rand) {
+  if (type === 'spell') return { type, word: w, options: [], answer: w.word };
   const key = type === 'listen' ? 'meaning' : 'word';
   const right = w[key];
   const seen = new Set([right.toLowerCase()]);
@@ -123,10 +184,12 @@ function question(type, w, words, rand) {
 
 /**
  * Build a Round: ROUND_SIZE questions on distinct Words of one Place.
- * type 'listen' → options are meanings; type 'fill' → options are Words, `sentence` has the Word blanked.
- * Only Words whose example contains the Word as a whole word get 'fill'.
+ * type 'listen' → options are meanings; type 'fill' → options are Words, `sentence` has the Word blanked;
+ * type 'spell' → no options, the Learner types the Word they hear (`answer` is the Word, check with isCorrect).
+ * Only Words whose example contains the Word as a whole word get 'fill'. 'mixed' mixes 'listen' and 'fill'.
  * @param {{word, ipa, meaning, example}[]} words  @param {() => number} rand
- * @returns {{type: 'listen'|'fill', word, options: string[], answer: number, sentence?: string}[]}
+ * @param {'mixed'|'listen'|'fill'|'spell'} mode
+ * @returns {{type: 'listen'|'fill'|'spell', word, options: string[], answer: number|string, sentence?: string}[]}
  */
 export function makeRound(words, rand = Math.random, mode = 'mixed') {
   const pool = mode === 'fill' ? fillWords(words) : distinctWords(words);
@@ -146,9 +209,9 @@ export function makeRound(words, rand = Math.random, mode = 'mixed') {
   return shuffle(picked.map((w) => question(canFill(w) && fills-- > 0 ? 'fill' : 'listen', w, words, rand)), rand);
 }
 
-/** @param {{answer: number}[]} round  @param {number[]} picks  option index chosen per question */
+/** @param {{type?, answer}[]} round  @param {(number|string)[]} picks  option index (or typed text for 'spell') per question */
 export function scoreRound(round, picks) {
-  const correct = round.filter((q, i) => picks[i] === q.answer).length;
+  const correct = round.filter((q, i) => isCorrect(q, picks[i])).length;
   return { correct, star: correct >= STAR_THRESHOLD };
 }
 

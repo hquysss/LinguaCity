@@ -41,11 +41,13 @@
       </header>
       <div id="panel-tabs" class="tabs" role="tablist">
         <button id="tab-words" type="button" role="tab" aria-controls="pane-words" aria-selected="true">Từ vựng</button>
+        <button id="tab-talk" type="button" role="tab" aria-controls="pane-talk" aria-selected="false" tabindex="-1">Hội thoại</button>
         <button id="tab-game" type="button" role="tab" aria-controls="pane-game" aria-selected="false" tabindex="-1">Minigame</button>
       </div>
       <section id="pane-words" role="tabpanel" aria-labelledby="tab-words">
         <ul id="word-list"></ul>
       </section>
+      <section id="pane-talk" role="tabpanel" aria-labelledby="tab-talk" hidden></section>
       <section id="pane-game" role="tabpanel" aria-labelledby="tab-game" hidden></section>
     </aside>
 
