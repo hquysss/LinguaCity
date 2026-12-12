@@ -1,4 +1,4 @@
-import { PLACES } from './places.js';
+import { PLACES, placeFromSearch } from './places.js';
 import { parseDialogueCsv, parseVocabCsv } from './learning.js';
 import { setupMinigame } from './minigame.js';
 import { setupLearnBar } from './learnbar.js';
@@ -14,6 +14,7 @@ export let city = null, interaction = null, walk = null, starMarkers = null;
 const panel = $('panel');
 const map = $('map');
 const isPanelOpen = () => panel.classList.contains('open');
+let linkedPlace = placeFromSearch(location.search);
 
 let currentWords = [];
 let lastTrigger = null;
@@ -160,6 +161,13 @@ function closePanel() {
   list.querySelector('[aria-current]')?.removeAttribute('aria-current');
   map.inert = false;
   city?.setLearningOpen(false);
+  if (linkedPlace) {
+    linkedPlace = null;
+    const url = new URL(location.href);
+    url.searchParams.delete('place');
+    history.replaceState(history.state, '', url);
+    startMap();
+  }
   panel.setAttribute('aria-hidden', 'true');
   stopSpeaking();
   // Back to the menu button that opened it; else (building click, "Vào", or walking, where keys inside
@@ -246,13 +254,24 @@ async function revealMap() {
   document.body.style.removeProperty('--start-y');
 }
 
-// Don't create a WebGL context until the player starts. If the module is slow
-// or WebGL is unavailable, the menu alone still gives access to every lesson.
-start.addEventListener('click', async () => {
+function startMap() {
+  return loadMap().catch((err) => console.error('Không tải được bản đồ 3D:', err));
+}
+
+// A QR scan goes straight to the lesson. Only load WebGL if the learner goes back to the map.
+async function openLinkedPlace(place) {
+  start.disabled = true;
+  start.textContent = `Đang mở ${place.name}…`;
+  const [places, talks] = await Promise.all([vocabulary, dialogues]);
+  $('welcome').hidden = true;
+  showPanel(place.id, null, places[place.id] ?? [], talks[place.id] ?? []);
+}
+
+async function startCity() {
   start.disabled = true;
   start.textContent = 'Đang mở…';
   const feedback = animationsDone(start);
-  const ready = loadMap().catch((err) => console.error('Không tải được bản đồ 3D:', err));
+  const ready = startMap();
   const frame = ready.then(() => new Promise(requestAnimationFrame));
   // If the map misses the deadline, give access to the menu immediately.
   const timeout = new Promise(resolve => setTimeout(resolve, 1500));
@@ -261,4 +280,7 @@ start.addEventListener('click', async () => {
   $('welcome').hidden = true;
   map.inert = false;
   $('scene').focus();
-}, { once: true });
+}
+
+if (linkedPlace) openLinkedPlace(linkedPlace);
+else start.addEventListener('click', startCity, { once: true });
