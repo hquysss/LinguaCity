@@ -14,3 +14,9 @@ export const PLACES = [
   { id: 'cafe', name: 'Cafe', topic: 'Đồ uống', icon: '☕', color: '#e8963c', pos: { x: 12.5, z: 11.5 } },
   { id: 'park', name: 'Green Park', topic: 'Thiên nhiên và giải trí', icon: '🌳', color: '#6ab04c', pos: { x: 0, z: 0 } },
 ];
+
+// Printed QR codes use the stable id, independent of the label and menu order.
+export function placeFromSearch(search) {
+  const id = new URLSearchParams(search).get('place');
+  return PLACES.find(place => place.id === id);
+}
