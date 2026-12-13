@@ -1,5 +1,7 @@
 @import '@fontsource-variable/nunito';
 @import './welcome.css';
+@import './radio.css';
+@import './effects.css';
 
 :root {
   --bg: #cfe8f3;
@@ -244,7 +246,6 @@ button.primary:hover { background: #194f69; }
 .game-secondary { border-color: var(--line); background: #fff; }
 .game-result { text-align: center; }
 .game-result.earned-star {
-  overflow: hidden;
   border-color: #e4b94c;
   background: radial-gradient(ellipse at 50% 0%, #ffeab2, transparent 80%), var(--surface);
 }
@@ -255,7 +256,6 @@ button.primary:hover { background: #194f69; }
   box-shadow: 0 4px 0 #c98d1c, 0 7px 18px rgb(150 94 17 / 0.25);
   color: #794c0a; font-size: 2.05rem; line-height: 1;
 }
-.game-star-burst { display: none; }
 .game-result p { margin: 5px 0; font-size: 0.88rem; }
 .game-result .score { margin: 10px 0; }
 .score strong {
@@ -288,24 +288,9 @@ button.primary:hover { background: #194f69; }
     background: var(--game-edge); transform-origin: left;
     animation: game-progress 360ms ease-out both;
   }
-  .options button.right { animation: game-confirm 340ms ease-out; }
-  .options button.wrong { animation: game-shake 280ms ease-out; }
+  .options button.right, #spell-input.right { animation: game-confirm 340ms ease-out; }
+  .options button.wrong, #spell-input.wrong { animation: game-shake 280ms ease-out; }
   .game-star-medal { animation: game-medal 520ms 80ms ease-out both; }
-  .game-star-burst { display: block; position: absolute; inset: 0; pointer-events: none; }
-  .game-star-burst i {
-    position: absolute; top: 50%; left: 50%; width: 7px; height: 10px;
-    border-radius: 3px; background: #cd8918;
-    animation: game-spark 720ms 150ms ease-out both;
-  }
-  .game-star-burst i:nth-child(1) { --angle: 0deg; }
-  .game-star-burst i:nth-child(2) { --angle: 35deg; }
-  .game-star-burst i:nth-child(3) { --angle: 70deg; }
-  .game-star-burst i:nth-child(4) { --angle: 105deg; }
-  .game-star-burst i:nth-child(5) { --angle: 145deg; }
-  .game-star-burst i:nth-child(6) { --angle: 190deg; }
-  .game-star-burst i:nth-child(7) { --angle: 235deg; }
-  .game-star-burst i:nth-child(8) { --angle: 305deg; }
-  .game-star-burst i:nth-child(even) { background: #6a9dbe; }
 }
 
 @keyframes game-enter {
@@ -327,10 +312,6 @@ button.primary:hover { background: #194f69; }
   0% { opacity: 0; transform: scale(0.62) rotate(-14deg); }
   66% { opacity: 1; transform: scale(1.13) rotate(7deg); }
   100% { transform: scale(1) rotate(0); }
-}
-@keyframes game-spark {
-  from { opacity: 1; transform: rotate(var(--angle)) translateX(30px) scale(0.5); }
-  to { opacity: 0; transform: rotate(var(--angle)) translateX(100px) rotate(85deg) scale(1); }
 }
 
 #word-list {
@@ -363,7 +344,7 @@ button.primary:hover { background: #194f69; }
 @media (max-width: 700px) {
   #panel { --gutter: 14px; }
   #panel header { padding-block: 12px; gap: 10px; }
-  #panel header > div { flex: 1; }
+  #panel header > div:not(#radio) { flex: 1; }
   #panel h2 { font-size: 1.3rem; }
   #panel-icon { flex-basis: 44px; height: 44px; border-radius: 12px; font-size: 1.45rem; }
   #panel-topic, #panel-star { font-size: 0.81rem; }
@@ -401,7 +382,7 @@ button.primary:hover { background: #194f69; }
   border: 0; border-radius: 999px; min-height: 44px; padding: 10px 18px;
   font-weight: 600; box-shadow: 0 6px 24px rgb(0 0 0 / 0.12);
 }
-#walk-toggle { top: 16px; right: 16px; background: var(--surface); }
+#walk-toggle { position: static; background: var(--surface); }
 #walk-toggle[aria-pressed="true"] { background: var(--accent); color: #fff; }
 #walk-toggle:disabled { opacity: 0.5; cursor: default; }
 #walk-enter { bottom: 32px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; }
@@ -415,7 +396,6 @@ button.primary:hover { background: #194f69; }
 #joystick span { width: 52px; height: 52px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); pointer-events: none; }
 
 @media (max-width: 700px) {
-  #walk-toggle { top: 12px; right: 12px; }
   #walk-enter { bottom: 150px; left: auto; right: 16px; transform: none; }
   #joystick { left: 24px; margin-left: 0; bottom: 124px; }
 }

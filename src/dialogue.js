@@ -26,7 +26,7 @@ export function setupDialogue({ say, sayAll, stopSpeaking }) {
     if (one) {
       const i = Number(one.dataset.line);
       playing(-1);
-      say(lines[i].line, voices[i]);
+      say(lines[i].line, voices[i], one);
       return;
     }
     const act = e.target.closest('[data-act]');

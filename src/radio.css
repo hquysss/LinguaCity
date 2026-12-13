@@ -1,0 +1,107 @@
+#welcome #radio, #map-tools {
+  position: fixed; z-index: 4; top: 16px; right: 16px;
+  display: flex; gap: 10px;
+}
+#welcome #radio[hidden] { display: none; }
+#walk-ui { display: contents; }
+#panel #radio { order: 1; }
+#radio { color: #153d70; }
+#radio-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 0 15px; height: 44px; min-width: 44px;
+  background: var(--surface); color: inherit;
+  border: 1px solid #fff; border-radius: 999px;
+  font-weight: 850; box-shadow: 0 3px #17457c26, 0 6px 18px #1b457133;
+}
+#panel #radio-toggle {
+  padding: 0; border-radius: 14px;
+  background: #f3f8fd; border-color: #cddde9; box-shadow: 0 3px #d9e6f1;
+}
+#panel #radio-toggle :is(span, .equalizer) { display: none; }
+#radio svg { width: 22px; height: 22px; fill: currentColor; }
+#radio-toggle:hover { filter: brightness(.96); }
+.equalizer {
+  display: flex; align-items: center; gap: 2px; height: 18px;
+}
+.equalizer i { background: #96a7bb; height: 4px; width: 3px; border-radius: 3px; }
+.playing .equalizer i { background: #198673; height: 10px; }
+.playing .equalizer i:nth-child(2) { height: 17px; animation-delay: -.4s; }
+.playing .equalizer i:nth-child(3) { height: 13px; animation-delay: -.22s; }
+.playing .equalizer i:nth-child(4) { height: 8px; animation-delay: -.32s; }
+
+#radio-player {
+  position: fixed; inset: 72px 16px auto auto; margin: 0;
+  width: min(320px, 100vw - 24px); max-height: calc(100dvh - 84px);
+  padding: 12px; overflow-y: auto;
+  border: 2px solid white; border-radius: 22px;
+  color: #173d67; background: var(--surface);
+  box-shadow: 0 4px #17457c24, 0 12px 38px #12376440;
+  text-align: left; font-weight: 750;
+}
+#panel #radio-player { top: 84px; right: var(--gutter); max-height: calc(100dvh - 96px); }
+.radio-cover {
+  display: flex; align-items: center; gap: 14px;
+  border-radius: 14px; padding: 14px 12px;
+  background: radial-gradient(circle at 96% 0%, #fff7 0 36px, transparent 37px),
+    linear-gradient(115deg, var(--sky, #7ad6ff), var(--sun, #ffec9b));
+}
+[data-song="cafe"] .radio-cover { --sky: #ffa678; --sun: #ffe4af; }
+[data-song="clouds"] .radio-cover { --sky: #adafff; --sun: #c2f1ff; }
+.radio-cover small {
+  display: block; text-transform: uppercase; font-size: .7rem;
+  letter-spacing: .15em; font-weight: 950;
+}
+.radio-cover strong { display: block; font-size: 1.18rem; font-weight: 950; letter-spacing: -.035em; }
+.record {
+  width: 64px; aspect-ratio: 1; flex: none; border-radius: 50%;
+  background: radial-gradient(circle, #152a4a 0 2px, #ffce4c 3px 11px, white 12px 13px, transparent 14px),
+    repeating-radial-gradient(circle, transparent 0 2px, #ffffff1c 3px 4px),
+    conic-gradient(#192d53 2%, #536684 14%, #192d53 22% 52%, #536684 64%, #192d53 72%);
+  box-shadow: 0 3px 6px #172d4c40;
+}
+.radio-controls { display: flex; justify-content: center; gap: 12px; margin: 12px 0 6px; }
+.radio-controls button {
+  display: grid; place-items: center;
+  width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
+}
+.radio-controls button:hover { background: #e6f3fd; }
+#play { background: #ffda4a; box-shadow: 0 3px #eda322; }
+#play:hover { background: #ffe57c; }
+.playing #play .play, #radio:not(.playing) #play .pause { display: none; }
+#radio-player label {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 44px; padding: 0 6px; cursor: pointer; font-size: .92rem;
+}
+#radio-player input { margin: 0; accent-color: #176c9d; cursor: pointer; }
+#volume { width: 64%; }
+#radio-player input[type=checkbox] {
+  appearance: none; background: #8c9bad;
+  padding: 3px; width: 42px; height: 24px; border-radius: 12px;
+}
+#radio-player input[type=checkbox]::before {
+  content: ""; display: block; height: 18px; width: 18px; border-radius: 50%; background: white;
+}
+#radio-player input:checked { background: #18826f; }
+#radio-player input:checked::before { transform: translateX(18px); }
+#radio-error { color: #a03e24; font-size: .9rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .playing .equalizer i { animation: pulse-bar .48s ease-in-out infinite alternate; }
+  .playing .record { animation: spin-disc 5s linear infinite; }
+  #radio-player input::before { transition: transform .16s; }
+}
+@keyframes pulse-bar { to { transform: scaleY(.32); } }
+@keyframes spin-disc { to { transform: rotate(360deg); } }
+
+@media (max-width: 960px) {
+  #panel #radio { order: 0; margin-left: auto; }
+  #panel #panel-close { margin-left: 0; }
+}
+@media (max-width: 700px) {
+  #welcome #radio, #map-tools { top: 12px; right: 12px; }
+  #panel #radio-player, #radio-player { inset: 66px 12px auto auto; max-height: calc(100dvh - 78px); }
+}
+@media (max-height: 500px) {
+  #welcome #radio-toggle { padding: 0; }
+  #welcome #radio-toggle :is(span, .equalizer) { display: none; }
+}

@@ -1,4 +1,5 @@
 // Panel tabs, Minigame and Star menu.
+import { celebrate } from './effects.js';
 import { PLACES } from './places.js';
 import { availableRoundModes, isCorrect, makeRound, scoreRound, recordRound, resetProgress, ROUND_SIZE, STAR_THRESHOLD } from './learning.js';
 import { getProgress, setProgress } from './progress.js';
@@ -35,7 +36,7 @@ function revealAnswer(q) {
 }
 
 /** Wire the learning tabs and return open(placeId, words) for the active Place. */
-export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
+export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
   const tabs = [$('tab-words'), $('tab-talk'), $('tab-game')];
   const panel = $('panel');
   const pane = $('pane-game');
@@ -145,6 +146,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
     stopSpeaking();
     picks.push(pick);
     const right = isCorrect(q, pick);
+    chime(right ? 'correct' : 'wrong', index);
     pane.querySelector('.game-track .current').className = right ? 'correct' : 'incorrect';
     for (const [j, button] of pane.querySelectorAll('[data-pick]').entries()) {
       button.disabled = true;
@@ -168,6 +170,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
     next.textContent = picks.length < round.length ? 'Câu tiếp' : 'Xem kết quả';
     pane.append(next);
     next.focus();
+    if (right) celebrate(feedback);
   }
 
   function renderEnd() {
@@ -175,6 +178,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
     const progress = getProgress();
     const hadStar = progress.stars.includes(placeId);
     const earnedStar = result.star && !hadStar;
+    chime(earnedStar ? 'star' : 'finish');
     setProgress(recordRound(progress, placeId, result));
     document.dispatchEvent(new CustomEvent('roundend', { detail: { placeId, result } }));
     let message = `Đúng ${STAR_THRESHOLD}/${ROUND_SIZE} câu để nhận Sao.`;
@@ -184,7 +188,6 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
       <div class="game-result${earnedStar ? ' earned-star' : ''}">
         ${earnedStar ? `<div class="game-star" aria-hidden="true">
           <span class="game-star-medal">★</span>
-          <span class="game-star-burst"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         </div>` : ''}
         <p>${MODES[mode].title}</p>
         <h3 tabindex="-1">Kết quả Lượt chơi</h3>
@@ -206,6 +209,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
         </li>`).join('')}
       </ol>`;
     focusScreen();
+    if (earnedStar) celebrate(pane.querySelector('.game-star'), true);
   }
 
   function yourPick(q, pick) {
@@ -251,7 +255,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen }) {
 
   document.addEventListener('keydown', (e) => {
     if (pane.hidden || !isPanelOpen() || !/^[1-4]$/.test(e.key)) return;
-    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest('#radio')) return;
     const k = Number(e.key) - 1;
     if (pane.querySelector(`[data-pick="${k}"]:not(:disabled)`)) {
       e.preventDefault();

@@ -3,11 +3,13 @@ import { parseDialogueCsv, parseVocabCsv } from './learning.js';
 import { setupMinigame } from './minigame.js';
 import { setupLearnBar } from './learnbar.js';
 import { setupDialogue } from './dialogue.js';
+import { setupRadio } from './radio.js';
 import { getProgress } from './progress.js';
 import { $, esc, prefersReducedMotion } from './dom.js';
 
 const vocabulary = loadCsv('vocab.csv', 'File từ vựng', parseVocabCsv);
 const dialogues = loadCsv('dialogues.csv', 'File hội thoại', parseDialogueCsv);
+const radio = setupRadio();
 
 // Keep learning available while the 3D modules download, including on slow connections.
 export let city = null, interaction = null, walk = null, starMarkers = null;
@@ -41,25 +43,34 @@ function utterance(text, role = 0) {
   if (role && !otherVoice) u.pitch = 1.25;
   return u;
 }
-function speak(text, role = 0) {
-  speechSynthesis.cancel();
-  speechSynthesis.speak(utterance(text, role));
+function speak(text, role = 0, button) {
+  speakAll([{ text, voice: role }], null, button);
 }
 // Read lines one after another; onLine(i) as line i starts, onLine(-1) when done or stopped.
 let queueSeq = 0;
-function speakAll(items, onLine) {
-  speechSynthesis.cancel();
+function speakAll(items, onLine, button) {
   const seq = ++queueSeq;
+  speechSynthesis.cancel();
+  panel.querySelector('.speak.active')?.classList.remove('active');
+  button?.classList.add('active');
+  radio.setSpeaking(true);
   items.forEach(({ text, voice }, i) => {
     const u = utterance(text, voice);
-    u.onstart = () => seq === queueSeq && onLine(i);
-    if (i === items.length - 1) u.onend = u.onerror = () => seq === queueSeq && onLine(-1);
+    u.onstart = () => seq === queueSeq && onLine?.(i);
+    if (i === items.length - 1) u.onend = u.onerror = () => {
+      if (seq !== queueSeq) return;
+      button?.classList.remove('active');
+      radio.setSpeaking(false);
+      onLine?.(-1);
+    };
     speechSynthesis.speak(u);
   });
 }
 function stopSpeaking() {
   queueSeq++;
   window.speechSynthesis?.cancel();
+  panel.querySelector('.speak.active')?.classList.remove('active');
+  radio.setSpeaking(false);
   dialogue.stop();
 }
 
@@ -90,12 +101,13 @@ list.addEventListener('keydown', (e) => {
 
 // --- Learning panel
 const minigame = setupMinigame({
-  say: (text) => enVoice && speak(text),
+  chime: radio.chime,
+  say: (text) => enVoice && speak(text, 0, $('pane-game').querySelector('.speak')),
   stopSpeaking,
   isPanelOpen,
 });
 const dialogue = setupDialogue({
-  say: (text, role) => enVoice && speak(text, role),
+  say: (text, role, button) => enVoice && speak(text, role, button),
   sayAll: (items, onLine) => enVoice && speakAll(items, onLine),
   stopSpeaking,
 });
@@ -113,6 +125,7 @@ document.addEventListener('progresschange', renderPanelStar);
 let flightSeq = 0;
 async function openPlace(id, trigger = null) {
   const seq = ++flightSeq;
+  if (interaction) radio.chime('flight');
   const [places, talks] = await Promise.all([vocabulary, dialogues, interaction?.flyTo(id)]);
   if (seq === flightSeq) showPanel(id, trigger, places[id] ?? [], talks[id] ?? []); // not cancelled by Esc or another pick mid-flight
 }
@@ -142,6 +155,7 @@ function showPanel(id, trigger, words, talk) {
     : '<li class="empty">Địa điểm này chưa có Từ.</li>';
   dialogue.open(talk, words);
   minigame.open(id, words);
+  radio.lesson(id);
   panel.classList.add('open');
   list.querySelector('[aria-current]')?.removeAttribute('aria-current');
   list.querySelector(`[data-place="${id}"]`).setAttribute('aria-current', 'location');
@@ -158,6 +172,7 @@ function closePanel() {
   interaction?.flyBack();
   if (!isPanelOpen()) return;
   panel.classList.remove('open');
+  radio.map();
   list.querySelector('[aria-current]')?.removeAttribute('aria-current');
   map.inert = false;
   city?.setLearningOpen(false);
@@ -178,7 +193,7 @@ function closePanel() {
 // Keep Tab inside the open panel (role="dialog").
 panel.addEventListener('keydown', (e) => {
   if (e.key !== 'Tab') return;
-  const f = [...panel.querySelectorAll('button:not(:disabled)')].filter((b) => b.tabIndex >= 0 && b.offsetParent);
+  const f = [...panel.querySelectorAll('button:enabled, input:enabled')].filter((b) => b.tabIndex >= 0 && b.getClientRects().length);
   const edge = e.shiftKey ? f[0] : f[f.length - 1];
   if (document.activeElement !== edge) return;
   e.preventDefault();
@@ -186,12 +201,14 @@ panel.addEventListener('keydown', (e) => {
 });
 
 $('panel-close').addEventListener('click', closePanel);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !radio.isOpen()) closePanel();
+});
 $('word-list').addEventListener('click', (e) => {
   const btn = e.target.closest('.speak');
   if (!btn || !enVoice) return;
   const w = currentWords[btn.dataset.i];
-  speak(btn.dataset.what === 'word' ? w.word : w.example);
+  speak(btn.dataset.what === 'word' ? w.word : w.example, 0, btn);
 });
 
 // --- Load vocabulary and dialogues (both CSV files the team edits)
@@ -217,7 +234,7 @@ async function loadCsv(file, label, parse) {
 
 async function loadMap() {
   const { setupExploration } = await import('./exploration.js');
-  const view = setupExploration($('scene'), openPlace, isPanelOpen);
+  const view = setupExploration($('scene'), openPlace, isPanelOpen, radio.chime);
   if (!view) return;
   ({ city, interaction, walk, starMarkers } = view);
   city.setLearningOpen(isPanelOpen());
@@ -277,6 +294,7 @@ async function startCity() {
   const timeout = new Promise(resolve => setTimeout(resolve, 1500));
   const loaded = await Promise.race([Promise.all([frame, feedback]), timeout]);
   if (loaded) await revealMap();
+  radio.map();
   $('welcome').hidden = true;
   map.inert = false;
   $('scene').focus();

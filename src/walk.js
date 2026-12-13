@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { PLACES, MAP } from './places.js';
 import * as N from './names.js';
 import { makeFigure } from './figures.js';
+import { prefersReducedMotion } from './dom.js';
 
 /**
  * Move a circle of `radius` at `pos` by `delta` on the ground plane, one axis at a time so it slides
@@ -36,6 +37,47 @@ const DOOR_RANGE = 2.2;
 const FOLLOW = new THREE.Vector3(0, 7, 10); // camera offset from the player, behind on +z like the overview
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
+// Reuse a single mesh for the diamonds left by the last few footsteps.
+function footTrail(scene) {
+  const sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(), new THREE.MeshBasicMaterial(), 12);
+  sparks.frustumCulled = false;
+  sparks.visible = false;
+  scene.add(sparks);
+  const particles = Array.from({ length: sparks.count }, () => new THREE.Object3D());
+  const colors = ['#ffbc18', '#fff5a9', '#55edff'].map(c => new THREE.Color(c));
+  particles.forEach((_, i) => sparks.setColorAt(i, colors[i % colors.length]));
+  let next = 0;
+  return (dt, contact, position) => {
+    if (contact && !prefersReducedMotion()) {
+      for (let i = 0; i < 3; i++) {
+        const p = particles[next];
+        p.position.copy(position);
+        p.position.x += (i - 1) * .26;
+        p.position.z += Math.random() * .44 - .22;
+        p.position.y = .18;
+        p.userData.life = .6;
+        next = (next + 1) % particles.length;
+      }
+    }
+    sparks.count = 0;
+    for (const p of particles) {
+      if (!p.userData.life) continue;
+      p.userData.life = Math.max(0, p.userData.life - dt);
+      const life = p.userData.life;
+      if (!life) continue;
+      p.rotation.y += dt * 5;
+      p.position.y += life * dt * 2;
+      p.scale.set(.13, .23, .13).multiplyScalar(life);
+      p.updateMatrix();
+      sparks.setMatrixAt(sparks.count++, p.matrix);
+    }
+    sparks.visible = sparks.count > 0;
+    if (sparks.visible) {
+      sparks.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
+
 // Footprint on the ground; the floating ⭐ (ticket 06, child named STAR) is not a wall.
 const box2d = (obj) => {
   obj.updateWorldMatrix(true, false);
@@ -48,13 +90,14 @@ const box2d = (obj) => {
  * @param open (placeId) => void, opens a Place the same way a click does
  * @param isPaused () => boolean, true while the learning panel is open (no walking, no follow camera)
  */
-export function setupWalk(city, { open, isPaused }) {
+export function setupWalk(city, { open, isPaused, chime }) {
   const { scene, camera, controls, buildings, onFrame } = city;
   const { root: player, pose } = makeFigure({ player: true, shadows: city.quality === 'high' });
   let phase = 0, stride = 0;
   player.position.set(-2.5, 0, 9.6); // ring sidewalk, in front of Green Park
   player.visible = false;
   scene.add(player);
+  const trail = footTrail(scene);
   const bounds = { minX: -MAP.width / 2, maxX: MAP.width / 2, minZ: -MAP.depth / 2, maxZ: MAP.depth / 2 };
 
   const ui = document.getElementById('walk-ui');
@@ -81,6 +124,7 @@ export function setupWalk(city, { open, isPaused }) {
     toggle.setAttribute('aria-pressed', String(on));
     toggle.textContent = on ? '🗺️ Toàn cảnh' : '🚶 Đi bộ';
     player.visible = on;
+    if (!on) trail(1, false);
     stride = 0;
     pose(phase, stride);
     stick.hidden = !(on && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0));
@@ -119,7 +163,7 @@ export function setupWalk(city, { open, isPaused }) {
   enterBtn.addEventListener('click', () => near && open(near));
 
   // Keyboard: never while typing or using the menu/panel (they own arrows, Enter, Esc).
-  const ignored = (e) => e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], #menu, #panel');
+  const ignored = (e) => e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], #menu, #panel, #radio');
   addEventListener('keydown', (e) => {
     if (!walking || ignored(e) || isPaused()) return;
     if (e.code === 'KeyE' && near) { e.preventDefault(); open(near); return; }
@@ -169,7 +213,11 @@ export function setupWalk(city, { open, isPaused }) {
       player.position.z = next.z;
       player.rotation.y = Math.atan2(dx, dz);
     }
+    const lastStep = Math.floor(phase / Math.PI);
     phase += Math.min(traveled * 7, dt * 13);
+    const contact = Math.floor(phase / Math.PI) !== lastStep;
+    if (contact) chime('step');
+    trail(dt, contact, player.position);
     stride = THREE.MathUtils.damp(stride, traveled > 0.0001 ? 1 : 0, 16, dt);
     pose(phase, stride);
     showDoor(doorInRange(player.position, doors, DOOR_RANGE));
