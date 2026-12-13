@@ -1,91 +1,81 @@
-dia_diem,tu,phien_am,nghia,cau_vi_du
-school,timetable,/ˈtaɪmteɪbl/,thời khóa biểu,"According to the timetable, we have maths first on Tuesday."
-school,assignment,/əˈsaɪnmənt/,bài tập được giao,The teacher gave us a written assignment due next Friday.
-school,principal,/ˈprɪnsəpl/,hiệu trưởng,"As the head of our school, the principal gave a speech at the opening ceremony."
-school,uniform,/ˈjuːnɪfɔːm/,đồng phục,Students must wear their school uniform every Monday.
-school,semester,/sɪˈmestə(r)/,học kỳ,"The first semester ends in January, and the second one starts in February."
-school,classmate,/ˈklɑːsmeɪt/,bạn cùng lớp,"My classmate, who sits next to me, helped me with my maths homework."
-school,revise,/rɪˈvaɪz/,ôn tập,I need to revise for the English test tomorrow.
-school,absent,/ˈæbsənt/,vắng mặt,Lan was absent from class because she was ill.
-school,canteen,/kænˈtiːn/,căng tin,We have lunch in the school canteen at noon.
-school,extracurricular,/ˌekstrəkəˈrɪkjələ(r)/,ngoại khóa,I joined the robotics club as an extracurricular activity.
-school,graduate,/ˈɡrædʒueɪt/,tốt nghiệp,My brother will graduate from high school next June.
-school,scholarship,/ˈskɒləʃɪp/,học bổng,She won a scholarship to study in Australia.
-school,attendance,/əˈtendəns/,sự chuyên cần,Our class had perfect attendance this month: nobody missed a single day.
-school,deadline,/ˈdedlaɪn/,hạn chót,"The deadline for the project is this Friday, so don't be late."
-school,laboratory,/ləˈbɒrətri/,phòng thí nghiệm,We did a chemistry experiment in the school laboratory.
-hospital,patient,/ˈpeɪʃnt/,bệnh nhân,The doctor examined the patient and gave her some medicine.
-hospital,nurse,/nɜːs/,y tá,The nurse gave me an injection and told me to rest.
-hospital,emergency,/ɪˈmɜːdʒənsi/,tình huống cấp cứu,"In an emergency, call 115 for an ambulance."
-hospital,injury,/ˈɪndʒəri/,chấn thương,He got a knee injury while playing football.
-hospital,surgeon,/ˈsɜːdʒən/,bác sĩ phẫu thuật,The surgeon operated on my grandfather's heart yesterday.
-hospital,ward,/wɔːd/,khu bệnh,My aunt is staying in the children's ward on the third floor.
-hospital,recover,/rɪˈkʌvə(r)/,hồi phục,She needs two weeks to fully recover from the flu.
-hospital,symptom,/ˈsɪmptəm/,triệu chứng,A high fever is a common symptom of the flu.
-hospital,ambulance,/ˈæmbjələns/,xe cứu thương,The ambulance arrived quickly with its siren on.
-hospital,prescription,/prɪˈskrɪpʃn/,đơn thuốc,The doctor wrote a prescription for some antibiotics.
-hospital,appointment,/əˈpɔɪntmənt/,lịch hẹn khám,I made an appointment to see the dentist at 9 a.m.
-hospital,bandage,/ˈbændɪdʒ/,băng gạc,The nurse wrapped a bandage around my cut finger.
-hospital,operation,/ˌɒpəˈreɪʃn/,ca phẫu thuật,The surgeon performed a three-hour operation on his heart.
-hospital,X-ray,/ˈeks reɪ/,phim chụp X-quang,The X-ray showed that my arm was broken.
-hospital,temperature,/ˈtemprətʃə(r)/,nhiệt độ cơ thể,"Your temperature is 39 degrees, so you have a fever."
-supermarket,aisle,/aɪl/,lối đi giữa các kệ hàng,You can find rice and noodles in aisle five.
-supermarket,trolley,/ˈtrɒli/,xe đẩy hàng,She pushed the trolley full of food to the checkout.
-supermarket,checkout,/ˈtʃekaʊt/,quầy thanh toán,"I paid at the self-service checkout, so I didn't have to wait."
-supermarket,receipt,/rɪˈsiːt/,hóa đơn,Keep your receipt in case you want to return something.
-supermarket,discount,/ˈdɪskaʊnt/,giảm giá,Students get a ten percent discount on Tuesdays.
-supermarket,frozen,/ˈfrəʊzn/,đông lạnh,We bought some frozen fish and kept it in the freezer.
-supermarket,expiry date,/ɪkˈspaɪəri deɪt/,hạn sử dụng,Always check the expiry date on the milk before you buy it.
-supermarket,dairy,/ˈdeəri/,sản phẩm từ sữa,Cheese and yoghurt are in the dairy section.
-supermarket,cashier,/kæˈʃɪə(r)/,nhân viên thu ngân,The cashier scanned my items and gave me my change.
-supermarket,bargain,/ˈbɑːɡən/,món hời,"I got this rice cooker for half price, so it was a bargain."
-supermarket,weigh,/weɪ/,cân,Please weigh the apples on the scale before you pay.
-supermarket,queue,/kjuː/,hàng người xếp hàng,Please join the back of the queue and wait your turn.
-supermarket,loaf,/ləʊf/,ổ (bánh mì),I bought a loaf of bread for breakfast.
-supermarket,reusable,/ˌriːˈjuːzəbl/,dùng lại được,Bring a reusable bag so you don't need a plastic one.
-supermarket,brand,/brænd/,nhãn hiệu,This brand of instant noodles is very popular in Vietnam.
-cafe,menu,/ˈmenjuː/,thực đơn,Let me look at the menu and decide what to drink.
-cafe,latte,/ˈlɑːteɪ/,cà phê sữa kiểu Ý,A latte is made with strong coffee and lots of hot milk.
-cafe,barista,/bəˈriːstə/,người pha chế cà phê,The barista drew a heart in the milk foam of my coffee.
-cafe,takeaway,/ˈteɪkəweɪ/,đồ mang đi,"I don't have time to sit down, so I'll get my coffee as a takeaway."
-cafe,pastry,/ˈpeɪstri/,bánh ngọt nướng,A croissant is a French pastry made with lots of butter.
-cafe,order,/ˈɔːdə(r)/,gọi món,"Are you ready to order, or do you need a few more minutes?"
-cafe,iced,/aɪst/,có đá,I always drink iced coffee in summer.
-cafe,refill,/ˈriːfɪl/,sự rót thêm,Can I get a free refill of my tea?
-cafe,tip,/tɪp/,tiền boa,We left a small tip for the friendly waiter.
-cafe,bill,/bɪl/,hóa đơn tính tiền,"After we finished our drinks, we asked for the bill and paid."
-cafe,counter,/ˈkaʊntə(r)/,quầy,"Please order and pay at the counter, then find a table."
-cafe,cosy,/ˈkəʊzi/,ấm cúng,This small cafe is so cosy with its soft sofas and warm lights.
-cafe,sip,/sɪp/,ngụm nhỏ,"The tea is very hot, so take a small sip first."
-cafe,smoothie,/ˈsmuːði/,sinh tố,"I blended banana, mango and yoghurt to make a smoothie."
-cafe,customer,/ˈkʌstəmə(r)/,khách hàng,The cafe gives every customer a free cookie on their birthday.
-library,borrow,/ˈbɒrəʊ/,mượn,"With a library card, you can borrow up to three books and take them home."
-library,return,/rɪˈtɜːn/,trả lại,"Please return the books before Friday, or you will have to pay a fine."
-library,librarian,/laɪˈbreəriən/,thủ thư,The librarian helped me find a book about space.
-library,shelf,/ʃelf/,kệ sách,"Dictionaries are on the top shelf, so you may need a ladder."
-library,overdue,/ˌəʊvəˈdjuː/,quá hạn,"This book is two weeks overdue, so you must pay a small fine."
-library,novel,/ˈnɒvl/,tiểu thuyết,I'm reading an exciting novel about a detective in London.
-library,quiet,/ˈkwaɪət/,yên tĩnh,Please keep quiet in the reading room.
-library,reference,/ˈrefrəns/,tài liệu tham khảo,You cannot take reference books home; you must read them here.
-library,catalogue,/ˈkætəlɒɡ/,danh mục sách,Search the online catalogue to see if the book is available.
-library,magazine,/ˌmæɡəˈziːn/,tạp chí,A new issue of this science magazine comes out every month.
-library,author,/ˈɔːθə(r)/,tác giả,Nguyen Nhat Anh is a popular author of books for teenagers.
-library,renew,/rɪˈnjuː/,gia hạn,"Your book is due tomorrow, but you can renew it online to keep it for another week."
-library,biography,/baɪˈɒɡrəfi/,tiểu sử,This biography tells the true story of Marie Curie's life.
-library,photocopy,/ˈfəʊtəʊkɒpi/,phô tô,I need to photocopy these two pages for my project.
-library,chapter,/ˈtʃæptə(r)/,chương sách,I've just finished the first chapter of the book.
-park,bench,/bentʃ/,ghế dài,There's a bench under the tree where my grandparents like to sit.
-park,pond,/pɒnd/,ao,Some ducks and fish live in the pond.
-park,jog,/dʒɒɡ/,chạy bộ,Put on your running shoes and let's jog around the park.
-park,picnic,/ˈpɪknɪk/,buổi dã ngoại,Let's pack some sandwiches and fruit for a picnic on the grass.
-park,playground,/ˈpleɪɡraʊnd/,sân chơi,Children are playing on the swings in the playground.
-park,fountain,/ˈfaʊntən/,đài phun nước,Water shoots up from the fountain in the middle of the park.
-park,litter,/ˈlɪtə(r)/,xả rác,Please do not litter; put your rubbish in the bin.
-park,path,/pɑːθ/,lối đi bộ,A narrow path goes through the trees and around the pond.
-park,bridge,/brɪdʒ/,cây cầu,We walked across the small wooden bridge over the pond.
-park,lawn,/lɔːn/,bãi cỏ,The gardener cuts the lawn every Saturday.
-park,kite,/kaɪt/,con diều,My little brother is flying a red kite in the wind.
-park,basketball court,/ˈbɑːskɪtbɔːl kɔːt/,sân bóng rổ,We played a match on the basketball court until it got dark.
-park,stroll,/strəʊl/,đi dạo,My grandparents don't run any more; they just stroll slowly around the park after dinner.
-park,squirrel,/ˈskwɪrəl/,con sóc,A squirrel ran up the tree with a nut in its mouth.
-park,fresh air,/ˌfreʃ ˈeə(r)/,không khí trong lành,Let's go outside and get some fresh air.
+dia_diem,tu,phien_am,nghia,cau_vi_du,unit
+hospital,balanced diet,/ˌbælənst ˈdaɪət/,chế độ ăn cân bằng,A balanced diet includes food from several different groups.,1
+hospital,workout,/ˈwɜːkaʊt/,buổi tập thể dục,I finished my morning workout with ten push-ups.,1
+hospital,stamina,/ˈstæmɪnə/,sức bền,The runner built up her stamina to finish a marathon.,1
+hospital,infection,/ɪnˈfekʃən/,sự nhiễm trùng,The nurse checked the cut for signs of infection.,1
+hospital,life expectancy,/ˈlaɪf ɪkˌspektənsi/,tuổi thọ trung bình dự kiến,"In our survey, life expectancy rose from 72 to 76 years.",1
+hospital,nutrient,/ˈnjuːtriənt/,chất dinh dưỡng,Protein is a nutrient found in beans and eggs.,1
+hospital,cut down on,/kʌt ˈdaʊn ɒn/,cắt giảm,"I used to drink cola every day, but I have decided to cut down on sugary drinks.",1
+hospital,regularly,/ˈreɡjələli/,đều đặn,I have exercised regularly since I joined the running club.,1
+cafe,generation gap,/ˌdʒenəˈreɪʃən ɡæp/,khoảng cách thế hệ,Sharing childhood stories can bridge the generation gap between grandparents and teenagers.,2
+cafe,curfew,/ˈkɜːfjuː/,giờ phải về nhà,My parents set a ten o’clock curfew on school nights.,2
+cafe,viewpoint,/ˈvjuːpɔɪnt/,quan điểm,Try to see the argument from your father's viewpoint.,2
+cafe,conflict,/ˈkɒnflɪkt/,mâu thuẫn,A disagreement over chores led to a conflict between the sisters.,2
+cafe,extended family,/ɪkˌstendɪd ˈfæməli/,gia đình nhiều thế hệ và họ hàng,"Our extended family includes my cousins, aunts and grandparents.",2
+cafe,household chores,/ˌhaʊshəʊld ˈtʃɔːz/,việc nhà,We share household chores such as washing dishes and sweeping the floor.,2
+cafe,respect,/rɪˈspekt/,tôn trọng,We should respect each other's right to privacy.,2
+cafe,compromise,/ˈkɒmprəmaɪz/,sự thỏa hiệp,We reached a compromise by agreeing to meet halfway.,2
+library,urban planner,/ˌɜːbən ˈplænə/,chuyên gia quy hoạch đô thị,An urban planner designed the layout of our new district.,3
+library,infrastructure,/ˈɪnfrəstrʌktʃə/,cơ sở hạ tầng,"Roads, bridges and water pipes are part of our city's infrastructure.",3
+library,pedestrian,/pəˈdestriən/,người đi bộ,The driver stopped to let a pedestrian cross the street.,3
+library,traffic congestion,/ˈtræfɪk kənˌdʒestʃən/,ùn tắc giao thông,A long queue of cars at the junction is a sign of traffic congestion.,3
+library,high-rise,/ˈhaɪ raɪz/,cao tầng,My flat is on the thirtieth floor of a high-rise building.,3
+library,liveable,/ˈlɪvəbl/,đáng sống,Quiet streets and clean air make this city more liveable.,3
+library,sensor,/ˈsensə/,cảm biến,A motion sensor turns on the light when someone walks past.,3
+library,public transport,/ˌpʌblɪk ˈtrænspɔːt/,giao thông công cộng,Buses and trains are popular forms of public transport.,3
+cafe,cultural exchange,/ˌkʌltʃərəl ɪksˈtʃeɪndʒ/,giao lưu văn hóa,Our cultural exchange began with students teaching each other folk songs.,4
+cafe,delegate,/ˈdelɪɡət/,đại biểu,Each school chose one delegate to represent it at the forum.,4
+cafe,cooperation,/kəʊˌɒpəˈreɪʃən/,sự hợp tác,The joint project depends on close cooperation between member states.,4
+cafe,volunteer,/ˌvɒlənˈtɪə/,tình nguyện viên,A volunteer offered to guide the visitors for free.,4
+cafe,proposal,/prəˈpəʊzl/,bản đề xuất,Our club submitted a written proposal for a regional food fair.,4
+cafe,leadership,/ˈliːdəʃɪp/,khả năng lãnh đạo,Leading a team of ten helped Lan develop her leadership skills.,4
+cafe,participate in,/pɑːˈtɪsɪpeɪt ɪn/,tham gia,Students from across ASEAN can participate in our online debate.,4
+cafe,regional,/ˈriːdʒənəl/,thuộc khu vực,The ten schools from different countries entered a regional competition.,4
+park,global warming,/ˌɡləʊbl ˈwɔːmɪŋ/,sự nóng lên toàn cầu,The long-term rise in Earth's average temperature is called global warming.,5
+park,fossil fuel,/ˈfɒsl ˌfjuːəl/,nhiên liệu hóa thạch,Coal is a fossil fuel formed from ancient plant material.,5
+park,emissions,/ɪˈmɪʃənz/,khí thải,The factory installed filters to reduce harmful emissions from its chimneys.,5
+park,deforestation,/ˌdiːfɒrɪˈsteɪʃən/,nạn phá rừng,Clearing large areas of forest for farms causes deforestation.,5
+park,renewable energy,/rɪˌnjuːəbl ˈenədʒi/,năng lượng tái tạo,Sunlight and wind are sources of renewable energy.,5
+park,carbon footprint,/ˌkɑːbən ˈfʊtprɪnt/,dấu chân carbon,Our class calculated the carbon footprint of a single return flight.,5
+park,methane,/ˈmiːθeɪn/,khí mê-tan,The chemical formula for methane is CH₄.,5
+park,trap,/træp/,giữ lại,Greenhouse gases trap heat in the atmosphere.,5
+library,heritage,/ˈherɪtɪdʒ/,di sản,Folk songs are part of our intangible cultural heritage.,6
+library,restore,/rɪˈstɔː/,trùng tu,Workers used old photos to restore the damaged gate to its original appearance.,6
+library,monument,/ˈmɒnjumənt/,tượng đài,The town built a stone monument in memory of the poet.,6
+library,craft,/krɑːft/,nghề thủ công,Basket weaving is a traditional craft in my village.,6
+library,ancient,/ˈeɪnʃənt/,cổ đại,The museum displays ancient coins from two thousand years ago.,6
+library,preservation,/ˌprezəˈveɪʃən/,sự bảo tồn,Keeping paper dry is essential for the preservation of old books.,6
+library,architecture,/ˈɑːkɪtektʃə/,kiến trúc,The curved roofs are a feature of the temple's architecture.,6
+library,pass down,/pɑːs ˈdaʊn/,truyền lại,Elders pass down stories from one generation to the next.,6
+school,vocational training,/vəʊˌkeɪʃənəl ˈtreɪnɪŋ/,đào tạo nghề,The college offers practical vocational training in car repair.,7
+school,apprenticeship,/əˈprentɪʃɪp/,chương trình học việc,Mai earns a wage while learning from a chef during her apprenticeship.,7
+school,degree,/dɪˈɡriː/,bằng đại học,She earned a bachelor's degree in engineering.,7
+school,tuition fees,/tjuˈɪʃən fiːz/,học phí,The college charges lower tuition fees for evening classes.,7
+school,scholarship,/ˈskɒləʃɪp/,học bổng,He won a scholarship that pays for his studies.,7
+school,qualification,/ˌkwɒlɪfɪˈkeɪʃən/,bằng cấp hoặc chứng chỉ,A teaching certificate is a professional qualification.,7
+school,school-leaver,/ˌskuːl ˈliːvə/,người vừa tốt nghiệp phổ thông,"As a recent school-leaver, Nam is looking for his first job.",7
+school,apply for,/əˈplaɪ fɔː/,nộp đơn xin,You must apply for a place online before June.,7
+supermarket,budget,/ˈbʌdʒɪt/,ngân sách,"Our weekly food budget is only 300,000 dong.",8
+supermarket,expense,/ɪkˈspens/,khoản chi phí,Rent is my biggest monthly expense.,8
+supermarket,independent,/ˌɪndɪˈpendənt/,tự lập,Managing my own money has made me more independent.,8
+supermarket,priority,/praɪˈɒrəti/,việc ưu tiên,Paying rent comes first because housing is my top priority.,8
+supermarket,compare,/kəmˈpeə/,so sánh,I compare the prices of two brands before choosing the cheaper one.,8
+supermarket,afford,/əˈfɔːd/,có đủ tiền mua,I cannot afford a new phone on my small allowance.,8
+supermarket,keep track of,/kiːp ˈtræk əv/,theo dõi sát,I use a notebook to keep track of what I spend each day.,8
+supermarket,self-discipline,/ˌself ˈdɪsəplɪn/,"tính tự giác, kỷ luật bản thân",It takes self-discipline to stick to a savings plan when nobody checks on you.,8
+school,bullying,/ˈbʊliɪŋ/,hành vi bắt nạt,Repeatedly threatening a younger pupil is a form of bullying.,9
+school,peer pressure,/ˈpɪə ˌpreʃə/,áp lực từ bạn bè đồng trang lứa,I felt peer pressure to dress like the rest of my group.,9
+school,bystander,/ˈbaɪstændə/,người chứng kiến,A bystander saw the incident and called a teacher.,9
+school,discrimination,/dɪˌskrɪmɪˈneɪʃən/,sự phân biệt đối xử,Refusing to hire someone because of their gender is discrimination.,9
+school,raise awareness,/reɪz əˈweənəs/,nâng cao nhận thức,We displayed posters to raise awareness of online risks.,9
+school,speak up,/spiːk ˈʌp/,lên tiếng,The teacher encouraged us to speak up against unfair treatment.,9
+school,poverty,/ˈpɒvəti/,tình trạng nghèo đói,The charity helps families living in poverty pay for school supplies.,9
+school,social issue,/ˌsəʊʃəl ˈɪʃuː/,vấn đề xã hội,Youth unemployment is a social issue that affects the whole community.,9
+park,ecosystem,/ˈiːkəʊsɪstəm/,hệ sinh thái,The pond and all its living and non-living parts form an ecosystem.,10
+park,habitat,/ˈhæbɪtæt/,môi trường sống,The forest provides a natural habitat for wild birds.,10
+park,biodiversity,/ˌbaɪəʊdaɪˈvɜːsəti/,đa dạng sinh học,The variety of life in a region is called biodiversity.,10
+park,food chain,/ˈfuːd tʃeɪn/,chuỗi thức ăn,"Grass, rabbits and foxes form a simple food chain.",10
+park,predator,/ˈpredətə/,động vật săn mồi,An owl is a predator that hunts mice at night.,10
+park,prey,/preɪ/,con mồi,A mouse can become prey for a hungry owl.,10
+park,endangered species,/ɪnˌdeɪndʒəd ˈspiːʃiːz/,loài có nguy cơ tuyệt chủng,The rescue centre cares for an endangered species at risk of disappearing forever.,10
+park,conservation,/ˌkɒnsəˈveɪʃən/,bảo tồn thiên nhiên,Wildlife conservation aims to protect animals and their habitats.,10
