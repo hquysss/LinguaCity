@@ -1,16 +1,19 @@
 // Painted miniature figures face +z. Each rigid section is a single vertex-coloured mesh.
+import { contact } from './contact.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
 import { PLAYER, PERSON } from './names.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 const outfits = [
-  { skin: '#e7b48d', hair: '#47332e', top: '#be5549', pants: '#394c63', accent: '#ffc764', style: 'scarf' },
-  { skin: '#a76e51', hair: '#342e30', top: '#507caf', pants: '#494354', accent: '#e7af57', style: 'beanie' },
+  { skin: '#e7b48d', hair: '#47332e', top: '#e74743', pants: '#394c63', accent: '#ffc764', style: 'scarf' },
+  { skin: '#a76e51', hair: '#342e30', top: '#507caf', pants: '#494354', accent: '#ff9755', style: 'beanie' },
   { skin: '#d59b72', hair: '#523b35', top: '#e1a149', pants: '#445569', accent: '#437d82', style: 'ponytail' },
-  { skin: '#f0c4a1', hair: '#684336', top: '#498c80', pants: '#514a50', accent: '#da8351', style: 'scarf' },
+  { skin: '#f0c4a1', hair: '#684336', top: '#169b83', pants: '#514a50', accent: '#ed7849', style: 'bun' },
+  { skin: '#f1b284', hair: '#7f4230', top: '#9c65cc', pants: '#423958', accent: '#ffafbd', style: 'beanie' },
 ];
-const student = { skin: '#dfad86', hair: '#42332f', top: '#427a9a', pants: '#36435b', accent: '#bc633f', style: 'backpack' };
+const student = { skin: '#ffc398', hair: '#422839', top: '#1765c6', pants: '#36435b', accent: '#ffad23', style: 'backpack' };
 
 function tint(geometry, hex) {
   const color = new THREE.Color(hex);
@@ -21,7 +24,7 @@ function tint(geometry, hex) {
 }
 
 function oval(x, y, z, rx, ry, rz, color, tilt = 0) {
-  const geometry = new THREE.SphereGeometry(1, 16, 12);
+  const geometry = new THREE.SphereGeometry(1, 14, 10);
   return tint(geometry.scale(rx, ry, rz).rotateZ(tilt).translate(x, y, z), color);
 }
 
@@ -37,75 +40,129 @@ function section(parts, shadows) {
   return mesh;
 }
 
-export function makeFigure({ player = false, index = 0, shadows = false } = {}) {
-  const { skin, hair, top, pants, accent, style } = player ? student : outfits[index % outfits.length];
-  const cream = '#fff1d6', shoes = '#57423d';
-  const body = [
-    oval(0, 0.47, 0, 0.155, 0.10, 0.103, pants),
-    turned([[0, 0.48], [0.146, 0.48], [0.167, 0.51], [0.151, 0.68], [0.177, 0.78], [0.147, 0.82], [0.072, 0.85]], 0.74, top),
-    oval(0, 0.853, 0, 0.071, 0.09, 0.065, skin),
-    oval(0, 1.017, 0.012, 0.159, 0.185, 0.146, skin),
-    oval(0, 1.005, 0.156, 0.032, 0.034, 0.032, skin),
-    oval(0, 1.057, -0.066, 0.146, 0.142, 0.103, hair),
-    oval(0, 1.109, -0.018, 0.163, 0.112, 0.146, hair),
-    oval(-0.057, 1.126, 0.087, 0.106, 0.044, 0.072, hair, 0.22),
-    turned([[0.095, 0.826], [0.086, 0.846], [0.075, 0.856]], 0.83, cream),
+const milk = '#fff6e2';
+const ink = '#302137';
+
+function ribbon(x, y, z, w, h, d, color) {
+  return tint(mergeVertices(new RoundedBoxGeometry(w, h, d, 1, Math.min(w, h, d) * 0.35)).translate(x, y, z), color);
+}
+function cord(points, radius, color) {
+  const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  return tint(new THREE.TubeGeometry(path, 10, radius, 6), color);
+}
+
+function portrait({ skin, hair, accent, style, top }) {
+  const head = [
+    tint(new THREE.SphereGeometry(1, 24, 16).scale(0.235, 0.225, 0.214), skin),
+    oval(0, -0.027, 0.212, 0.026, 0.02, 0.022, skin),
+    cord([[-0.044, -0.068, 0.198], [0, -0.087, 0.2], [0.044, -0.068, 0.198]], 0.0065, '#883d34'),
+    oval(0, 0.061, -0.065, 0.261, 0.24, 0.218, hair),
+    oval(0, 0.135, 0.002, 0.256, 0.17, 0.239, hair),
+    oval(-0.096, 0.164, 0.161, 0.154, 0.067, 0.078, hair, 0.44),
+    oval(0.127, 0.177, 0.151, 0.116, 0.062, 0.075, hair, -0.53),
+    oval(-0.012, 0.155, 0.187, 0.09, 0.048, 0.053, hair, 0.68),
   ];
-  const smile = new THREE.QuadraticBezierCurve3(
-    new THREE.Vector3(-0.034, 0.963, 0.147), new THREE.Vector3(0, 0.939, 0.154), new THREE.Vector3(0.034, 0.963, 0.147));
-  body.push(tint(new THREE.TubeGeometry(smile, 8, 0.005, 5, false), '#985946'));
-  for (const side of [-1, 1]) {
-    body.push(oval(side * 0.153, 1.012, 0.004, 0.029, 0.042, 0.029, skin),
-      oval(side * 0.065, 1.074, 0.137, 0.024, 0.007, 0.008, hair, side * -0.12),
-      oval(side * 0.064, 1.04, 0.145, 0.014, 0.019, 0.012, '#352e30'));
+  for (const s of [-1, 1]) {
+    head.push(
+      oval(s * 0.229, -0.016, 0.012, 0.042, 0.056, 0.046, skin),
+      oval(s * 0.214, 0.074, 0.09, 0.038, 0.096, 0.056, hair, s * 0.23),
+      oval(s * 0.094, 0.024, 0.195, 0.023, 0.036, 0.018, ink),
+      oval(s * 0.094 - 0.006, 0.036, 0.211, 0.007, 0.008, 0.004, milk),
+      oval(s * 0.098, 0.083, 0.178, 0.035, 0.009, 0.012, hair, -s * 0.14),
+      oval(0, -0.038, 0, 0.032, 0.016, 0.009, '#ee8b75').rotateY(s * 0.59).translate(s * 0.136, 0, 0.171),
+    );
   }
   if (style === 'beanie') {
-    body.push(oval(0, 1.152, -0.008, 0.171, 0.111, 0.15, accent),
-      oval(0, 1.114, 0.001, 0.18, 0.042, 0.156, accent),
-      oval(0, 1.268, -0.008, 0.042, 0.037, 0.042, cream));
-  } else if (style === 'ponytail') {
-    body.push(oval(0, 1.097, -0.146, 0.052, 0.047, 0.046, accent),
-      oval(0, 1.032, -0.178, 0.068, 0.098, 0.049, hair));
-  } else if (style === 'scarf') {
-    body.push(oval(0, 0.84, 0.008, 0.105, 0.038, 0.087, accent),
-      oval(0, 0, 0, 0.032, 0.089, 0.024, accent, 0.25).rotateX(-0.34).translate(0.055, 0.768, 0.123));
+    head.push(oval(0, 0.2, -0.02, 0.267, 0.176, 0.252, accent), oval(0, 0.168, 0, 0.283, 0.066, 0.266, accent),
+      oval(0, 0.38, -0.045, 0.067, 0.063, 0.067, milk), ribbon(0, 0.177, 0.266, 0.069, 0.062, 0.012, milk));
+  } else if (style === 'bun' || style === 'ponytail') {
+    head.push(oval(0, 0.163, -0.257, 0.094, 0.093, 0.086, accent),
+      oval(0, 0.15, -0.319, 0.132, 0.135, 0.128, hair));
+    if (style === 'ponytail') head.push(oval(0, 0.012, -0.309, 0.102, 0.159, 0.093, hair));
   } else if (style === 'backpack') {
-    body.push(oval(0, 0.67, -0.128, 0.146, 0.155, 0.085, accent),
-      oval(0, 0.632, -0.191, 0.10, 0.065, 0.03, '#d58250'));
-    for (const side of [-1, 1]) body.push(oval(side * 0.107, 0.727, 0.079, 0.021, 0.104, 0.021, accent, -side * 0.1));
+    // Baseball cap with a curved brim and embroidered patch.
+    head.push(oval(0, 0.209, -0.018, 0.274, 0.164, 0.262, top),
+      oval(0, 0.199, 0.22, 0.254, 0.028, 0.163, top), oval(0, 0.373, -0.014, 0.033, 0.02, 0.034, accent),
+      oval(0, 0.274, 0.222, 0.054, 0.051, 0.014, accent),
+      ribbon(-0.007, 0.28, 0.238, 0.014, 0.046, 0.01, milk), ribbon(0.006, 0.261, 0.238, 0.035, 0.012, 0.01, milk));
+  } else {
+    for (const s of [-1, 1]) {
+      head.push(tint(new THREE.TorusGeometry(0.069, 0.008, 6, 24).translate(s * 0.092, 0.016, 0.222), ink));
+    }
+    head.push(ribbon(0, 0.021, 0.222, 0.06, 0.011, 0.012, ink));
   }
+  return head;
+}
 
+export function makeFigure({ player = false, index = 0, shadows = false } = {}) {
+  const outfit = player ? student : outfits[index % outfits.length];
+  const { skin, top, pants, accent, style } = outfit;
+  const body = [
+    oval(0, 0.434, 0, 0.16, 0.077, 0.123, pants),
+    turned([[0.001, 0.429], [0.169, 0.429], [0.183, 0.467], [0.157, 0.666], [0.181, 0.734], [0.14, 0.788], [0.058, 0.808]], 0.78, top),
+    turned([[0.18, 0.45], [0.186, 0.464], [0.182, 0.478]], 0.78, milk),
+    oval(0, 0.812, 0, 0.078, 0.086, 0.069, skin),
+    oval(0, 0.792, 0, 0.129, 0.043, 0.11, style === 'scarf' ? accent : milk),
+    ribbon(0, 0.617, 0.135, 0.013, 0.288, 0.023, milk),
+  ];
+  if (style === 'backpack') {
+    body.push(
+      ribbon(0, 0.624, -0.182, 0.322, 0.342, 0.175, accent),
+      ribbon(0, 0.588, -0.272, 0.258, 0.141, 0.063, '#ec712f'),
+      ribbon(0, 0.624, -0.305, 0.214, 0.018, 0.01, milk),
+      ribbon(0.078, 0.603, -0.315, 0.014, 0.039, 0.013, ink),
+      oval(0, 0.742, -0.276, 0.058, 0.058, 0.013, milk),
+      oval(0, 0.742, -0.286, 0.039, 0.039, 0.009, top),
+    );
+    for (const s of [-1, 1]) {
+      body.push(cord([[s * 0.113, 0.69, -0.21], [s * 0.117, 0.8, -0.03], [s * 0.109, 0.732, 0.113], [s * 0.106, 0.61, 0.116], [s * 0.154, 0.545, 0.047]], 0.024, accent));
+    }
+  } else if (style === 'scarf') {
+    body.push(ribbon(0.068, 0.708, 0.139, 0.077, 0.176, 0.034, accent));
+  }
   const root = new THREE.Group();
   const torso = section(body, shadows);
-  root.add(torso);
-  const arms = [], legs = [];
-  for (const side of [-1, 1]) {
+  const head = section(portrait(outfit), shadows);
+  head.position.y = 1.051;
+  torso.add(head);
+  root.add(torso, contact(0.389, 0.299));
+  const limbs = [];
+  for (const s of [-1, 1]) {
     const arm = section([
-      oval(side * 0.015, -0.08, 0, 0.062, 0.108, 0.061, top, side * 0.12),
-      oval(side * 0.029, -0.196, 0.008, 0.043, 0.086, 0.043, skin),
-      oval(side * 0.028, -0.265, 0.02, 0.046, 0.052, 0.043, skin),
+      oval(s * 0.022, -0.098, 0, 0.076, 0.145, 0.081, top, s * 0.18),
+      oval(s * 0.043, -0.21, 0.015, 0.068, 0.047, 0.073, milk),
+      oval(s * 0.045, -0.264, 0.041, 0.061, 0.074, 0.065, skin),
+      oval(s * 0.024, -0.252, 0.092, 0.032, 0.041, 0.032, skin),
     ], shadows);
-    arm.position.set(side * 0.156, 0.78, 0);
-    const leg = section([
-      oval(0, -0.181, 0, 0.078, 0.222, 0.081, pants),
-      oval(0, -0.387, 0.039, 0.073, 0.066, 0.112, shoes),
-      oval(0, -0.428, 0.045, 0.075, 0.028, 0.114, cream),
+    arm.position.set(s * 0.178, 0.745, 0);
+    const thigh = section([oval(0, -0.096, 0, 0.085, 0.147, 0.093, pants)], shadows);
+    thigh.position.set(s * 0.088, 0.438, 0);
+    const shin = section([
+      oval(0, -0.051, 0, 0.077, 0.116, 0.081, pants),
+      oval(0, -0.13, 0, 0.075, 0.054, 0.072, milk),
+      oval(0, -0.169, 0.039, 0.086, 0.072, 0.135, player ? '#e85a39' : top),
+      oval(0, -0.206, 0.042, 0.09, 0.027, 0.138, milk),
+      ribbon(0, -0.126, 0.113, 0.098, 0.021, 0.043, milk),
     ], shadows);
-    leg.position.set(side * 0.083, 0.456, 0);
-    torso.add(arm, leg);
-    arms.push(arm);
-    legs.push(leg);
+    shin.position.y = -0.205;
+    thigh.add(shin);
+    torso.add(arm, thigh);
+    limbs.push({ s, arm, thigh, shin });
   }
   root.name = player ? PLAYER : PERSON;
-  root.scale.setScalar(player ? 1.43 : 1.0 + (index % 3) * 0.045);
-
+  root.scale.setScalar(player ? 1.37 : 1.12 + (index % 3) * 0.046);
   function pose(phase, amount = 1) {
     const swing = Math.sin(phase) * amount;
-    legs[0].rotation.x = swing * 0.48;
-    legs[1].rotation.x = -swing * 0.48;
-    arms[0].rotation.x = -swing * 0.43;
-    arms[1].rotation.x = swing * 0.43;
-    torso.position.y = -0.03 * swing * swing;
+    for (const { s, arm, thigh, shin } of limbs) {
+      const bend = Math.max(0, s * Math.cos(phase)) * amount;
+      thigh.rotation.x = s * swing * 0.54 - bend * 0.28;
+      shin.rotation.x = bend * 0.75;
+      arm.rotation.x = -0.12 - s * swing * 0.54;
+    }
+    torso.rotation.y = 0.08 * swing;
+    head.rotation.y = -0.12 * swing;
+    torso.position.y = -0.047 * swing * swing;
   }
+  pose(0, 0);
   return { root, pose };
 }

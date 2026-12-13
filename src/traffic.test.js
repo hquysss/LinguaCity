@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { groundHeight, ROAD, PAVEMENT } from './streets.js';
 import { RING } from './places.js';
 import { addTraffic, makeLoop, pointAt } from './traffic.js';
 
@@ -35,7 +36,7 @@ test('vehicle bodies stay inside their lane and face its tangent through a full 
   const lanes = vehicles.map(vehicle => Math.hypot(vehicle.position.x, vehicle.position.z) > divider
     ? [divider, RING.r1] : [RING.r0, divider]);
 
-  for (let frame = 0; frame <= 160; frame++) {
+  for (let frame = 0; frame <= 200; frame++) {
     vehicles.forEach((vehicle, i) => {
       const { x, z } = vehicle.position;
       const r = Math.hypot(x, z);
@@ -48,9 +49,32 @@ test('vehicle bodies stay inside their lane and face its tangent through a full 
       for (const side of [min.x, max.x]) for (const end of [min.z, 0, max.z]) {
         point.set(side, 0, end).applyMatrix4(mesh.matrixWorld);
         const radius = Math.hypot(point.x, point.z);
+        assert.equal(groundHeight(point.x, point.z), ROAD);
         assert.ok(radius > lanes[i][0] + 0.06 && radius < lanes[i][1] - 0.06, vehicle.name);
       }
     });
     tick(0.1);
+  }
+});
+
+test('pedestrians stay on raised pavement through the turns at both ends of a block', () => {
+  let tick;
+  const { people } = addTraffic({ scene: new THREE.Scene(), onFrame(fn) { tick = fn; } });
+  assert.ok(people.length >= 5);
+  for (let frame = 0; frame < 220; frame++) {
+    for (const person of people) {
+      const { x, y, z } = person.position;
+      assert.equal(groundHeight(x, z), PAVEMENT);
+      assert.equal(y, PAVEMENT);
+    }
+    tick(.1);
+  }
+});
+
+test('side streets, front boulevard and both approaches connect without crossing a curb', () => {
+  for (const side of [-1, 1]) {
+    for (let x = 6; x < 20; x += .1) assert.equal(groundHeight(side * x, -4.9), ROAD);
+    for (let z = 6; z < 14.6; z += .1) assert.equal(groundHeight(side * 4.5, z), ROAD);
+    for (let x = 0; x < 20; x += .1) assert.equal(groundHeight(side * x, 14.55), ROAD);
   }
 });

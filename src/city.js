@@ -7,6 +7,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { buildStreets, PAVEMENT as PLOT } from './streets.js';
 import { addSky, daylight } from './sky.js';
 import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
@@ -19,20 +20,18 @@ import { prefersReducedMotion } from './dom.js';
 // clock/cross/book/cup: the little sign that says what the building is.
 const STYLE = {
   school: { w: 7.5, d: 5, h: 5.2, roof: 'gable', roofColor: '#c04c35', clock: true },
-  hospital: { w: 6.5, d: 5, h: 6, roof: 'flat', wallColor: '#ecf3f7', cross: true },
+  hospital: { w: 6.5, d: 5, h: 6, roof: 'flat', roofColor: '#386ed0', wallColor: '#ecf3f7', cross: true },
   supermarket: { w: 7.5, d: 5, h: 4, roof: 'gable', roofColor: '#c94a35', wallColor: '#f4d58c', awning: true },
-  library: { w: 6.5, d: 5, h: 4.5, roof: 'gable', wallColor: '#fff2d8', roofColor: '#3264ad', book: true },
-  cafe: { w: 5.5, d: 4.5, h: 3.8, roof: 'gable', wallColor: '#edb95c', roofColor: '#a25133', awning: true, cup: true },
+  library: { w: 6.5, d: 5, h: 4.1, roof: 'gable', wallColor: '#fff2d8', roofColor: '#255ac1', book: true },
+  cafe: { w: 5.5, d: 4.5, h: 3.8, roof: 'gable', wallColor: '#edb95c', roofColor: '#965339', awning: true, cup: true },
 };
-const PLOT = 0.15; // buildings stand on raised pavement plots this high
 const PARK_R = RING.r0; // Green Park: the round island inside the ring road
 const FOUNTAIN_Z = -1; // fountain towards the back of the island, sign and gate at the front
 
 // --- Palette: soft, paint-like model colours
 const C = {
-  trim: '#fcf6e9', stone: '#c3c7c8', wood: '#6e4d36', glass: '#55686f', roofTile: '#bf5139',
-  flatRoof: '#929ca3', grass: '#68a741', lawn: '#77b748', pave: '#d3d6d4', curb: '#e7e8e5',
-  asphalt: '#454b54', paint: '#ffffff', iron: '#3e4441', plinth: '#bc8958', trunk: '#745035',
+  trim: '#fcf6e9', stone: '#c3c7c8', wood: '#6e4d36', glass: '#719ad1', roofTile: '#bf5139',
+  iron: '#3e4441', plinth: '#bc8958', trunk: '#745035',
 };
 
 // --- Graphics quality: low (static shadows, no AO), medium, high. Saved per browser; ?quality= overrides.
@@ -89,7 +88,8 @@ function cluster(blobs, detail = 1) {
 const CROWN = cluster([[0, 0.15, 0, 0.82], [0.58, -0.15, 0.22, 0.6], [-0.55, -0.1, 0.28, 0.62], [0.08, -0.2, -0.58, 0.62], [-0.25, 0.62, -0.12, 0.58], [0.35, 0.5, 0.35, 0.5]]);
 const TRUNK = new THREE.CylinderGeometry(0.65, 1, 1, 7);
 const BUSH = cluster([[0, 0.28, 0, 0.4], [0.36, 0.2, 0.1, 0.3], [-0.33, 0.22, 0.06, 0.32], [0.05, 0.2, -0.3, 0.3]]);
-const BLOSSOM = new THREE.IcosahedronGeometry(0.07, 0);
+const BLOSSOM = merge(Array.from({ length: 5 }, (_, i) =>
+  new THREE.OctahedronGeometry(0.061).scale(0.74, 1, 0.62).translate(0, 0.061, 0).rotateZ(i * Math.PI * 0.4).rotateX(-0.64)));
 const ROCK = new THREE.IcosahedronGeometry(1, 0);
 // Window: frame, sill, lintel and mullions (group 0) around a pane set into the wall (group 1).
 const WINDOW = parts(
@@ -104,9 +104,9 @@ const BENCH = parts(
 );
 // Street lamp: iron post (group 0), warm lantern (group 1).
 const LAMP = parts(
-  [new THREE.CylinderGeometry(0.12, 0.15, 0.22, 10).translate(0, 0.11, 0), new THREE.CylinderGeometry(0.04, 0.06, 2.2, 8).translate(0, 1.2, 0),
-    new THREE.CylinderGeometry(0.1, 0.1, 0.05, 8).translate(0, 2.3, 0), new THREE.ConeGeometry(0.2, 0.18, 4).rotateY(Math.PI / 4).translate(0, 2.68, 0)],
-  box(0.2, 0.3, 0.2, 0, 2.45, 0),
+  [new THREE.CylinderGeometry(0.12, 0.15, 0.22, 10).translate(0, 0.11, 0), new THREE.CylinderGeometry(0.058, 0.082, 2.2, 8).translate(0, 1.2, 0),
+    new THREE.CylinderGeometry(0.164, 0.128, 0.083, 8).translate(0, 2.3, 0), new THREE.ConeGeometry(0.32, 0.235, 6).rotateY(Math.PI / 4).translate(0, 2.68, 0)],
+  new THREE.CylinderGeometry(0.2, 0.134, 0.365, 6).translate(0, 2.435, 0),
 );
 
 function mesh(geo, material, [x, y, z], [sx, sy, sz] = [1, 1, 1], parent) {
@@ -197,16 +197,17 @@ function signMaterial(place) {
     const g = c.getContext('2d');
     PLACES.forEach((p, i) => {
       const y = i * rowH;
-      g.fillStyle = p.color;
+      g.fillStyle = p.id === 'park' ? '#b37537' : '#fff8eb'; g.fillRect(0, y, 512, rowH);
+      g.fillStyle = p.id === 'park' ? '#b37537' : p.color;
       g.beginPath(); g.roundRect(0, y, 512, rowH, 20); g.fill();
-      g.fillStyle = '#fffbf1';
+      g.fillStyle = p.id === 'park' ? '#f5ca84' : '#fffbf1';
       g.beginPath(); g.roundRect(9, y + 9, 494, rowH - 18, 14); g.fill();
       g.fillStyle = '#2e3236';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      let size = 66;
+      let size = 76;
       const name = p.name.toUpperCase();
-      do g.font = `800 ${size--}px system-ui, sans-serif`; while (g.measureText(name).width > 440);
+      do g.font = `800 ${size--}px system-ui, sans-serif`; while (g.measureText(name).width > 466);
       g.fillText(name, 256, y + rowH / 2 + 4);
     });
     signAtlas = new THREE.CanvasTexture(c);
@@ -300,11 +301,21 @@ function buildPlace(place) {
   for (let y = 2.3; y < s.h - 0.8; y += 1.5) mesh(rbox(s.w + 0.08, 0.09, s.d + 0.08, 0.03), trim, [0, y - 0.3, 0], undefined, g);
   mesh(rbox(s.w + 0.3, 0.2, s.d + 0.3, 0.06), trim, [0, s.h, 0], undefined, g);
 
-  // Door: stone step, frame, recessed wooden leaf, little hood.
-  mesh(rbox(1.7, 0.16, 0.6, 0.04), stone, [0, 0.08, front + 0.3], undefined, g);
-  mesh(rbox(1.3, 2.05, 0.1, 0.03), trim, [0, 1.03, front + 0.02], undefined, g);
-  mesh(rbox(0.96, 1.8, 0.06, 0.02), wood, [0, 1.0, front + 0.05], undefined, g);
-  if (!s.awning) mesh(rbox(1.5, 0.1, 0.45, 0.03), trim, [0, 2.12, front + 0.22], undefined, g);
+  // A shallow stoop and double doors give each street frontage a visible entrance.
+  const frame = matte(s.cup ? '#83452e' : '#34568a');
+  const handle = matte('#ffbd42', { rough: 0.36 });
+  for (let i = 0; i < 3; i++) {
+    const depth = 1 - i * 0.28;
+    mesh(rbox(2.19 - i * 0.17, 0.112, depth, 0.025), stone, [0, 0.056 + i * 0.11, front + depth / 2], undefined, g);
+  }
+  const doorY = s.awning ? 2.05 : 2.54;
+  mesh(rbox(1.7, doorY, 0.17), trim, [0, doorY / 2, front + 0.04], undefined, g);
+  mesh(rbox(1.52, doorY - 0.13, 0.11), frame, [0, doorY / 2, front + 0.128], undefined, g);
+  for (const d of [-1, 1]) {
+    mesh(rbox(0.626, doorY - 0.62, 0.055, 0.022), s.cup ? wood : glass, [d * 0.36, doorY / 2 + 0.128, front + 0.186], undefined, g);
+    mesh(rbox(0.052, 0.28, 0.078, 0.02), handle, [d * 0.115, 1.13, front + 0.25], undefined, g);
+  }
+  if (!s.awning) mesh(rbox(1.96, 0.16, 0.55), trim, [0, doorY, front + 0.26], undefined, g);
 
   // Windows on all four sides: one instanced frame mesh and one pane mesh per building.
   const wins = [];
@@ -315,10 +326,14 @@ function buildPlace(place) {
       for (let c = 0; c < cols; c++) place((c - (cols - 1) / 2) * (len / cols), y);
     }
   };
-  if (!shopfront) row(s.w - 0.4, 1.3, (x, y) => { if (y > 2.2 || Math.abs(x) > 1.1) wins.push([x, y, front, 0]); });
+  if (!shopfront) {
+    for (const d of [-1, 1]) {
+      for (const y of s.book ? [1.52] : [1.32, 3.12]) wins.push([d * (s.w / 2 - 1.09), y, front, 0]);
+    }
+  }
   row(s.w - 0.4, 1.3, (x, y) => wins.push([x, y, -front, Math.PI]));
   for (const side of [1, -1]) row(s.d - 0.4, 1.3, (z, y) => wins.push([side * (s.w / 2), y, -z * side, side * Math.PI / 2]));
-  const items = wins.map(([x, y, z, r]) => [x, y, z, 1, 1, 1, r]);
+  const items = wins.map(([x, y, z, r]) => [x, y, z, r === 0 ? 1.32 : 1, r === 0 ? 1.22 : 1, 1, r]);
   if (items.length) g.add(instanced(WINDOW, [trim, glass], items));
 
   if (shopfront) {
@@ -337,8 +352,12 @@ function buildPlace(place) {
     a.rotation.x = 0.42;
     const cloth = awningMaterial(place.color);
     mesh(BOX, [trim, trim, cloth, trim, trim, trim], [0, 0, 0.62], [s.w * 0.9, 0.04, 1.25], a);
-    const valance = mesh(BOX, [trim, trim, trim, trim, cloth, trim], [0, -0.12, 1.24], [s.w * 0.9, 0.24, 0.03], a);
-    valance.rotation.x = -0.42;
+    const span = s.w * 0.9 / 8;
+    const scallop = new THREE.CylinderGeometry(span / 2, span / 2, 0.08, 16, 1, false, Math.PI / 2, Math.PI)
+      .rotateX(-Math.PI / 2).scale(1, 0.72, 1).rotateX(-0.42);
+    const awning = [];
+    for (let i = 0; i < 8; i++) awning.push([(i - 3.5) * span, 0, 1.23, 1, 1, 1, 0, i % 2 ? '#fff5df' : place.color]);
+    a.add(instanced(scallop, matte('#ffffff'), awning));
     g.add(a);
   }
 
@@ -348,47 +367,53 @@ function buildPlace(place) {
     mesh(PRISM, body, [0, s.h + 0.1, 0], [s.w, rh, s.d], g);
     mesh(tiledRoof(s.w, s.d, rh), roofMat, [0, s.h + 0.1, 0], undefined, g);
   } else {
-    // Flat roof: gravel deck behind a parapet, a plant box and a vent.
-    const deck = matte(C.flatRoof, { vary: 0.15, bump: 1.2, scale: 9 });
-    slab(deck, 0, 0, s.w - 0.1, s.d - 0.1, s.h + 0.12, g, 0.04);
-    for (const [x, z, w, d] of [[0, front, s.w + 0.3, 0.16], [0, -front, s.w + 0.3, 0.16], [s.w / 2, 0, 0.16, s.d + 0.3], [-s.w / 2, 0, 0.16, s.d + 0.3]]) {
-      mesh(rbox(w, 0.42, d, 0.04), trim, [x, s.h + 0.25, z], undefined, g);
-    }
-    const unit = matte('#b9b5ab', { vary: 0.05, bump: 0.3 });
-    mesh(rbox(1.0, 0.5, 0.75, 0.06), unit, [-s.w / 4, s.h + 0.35, -s.d / 6], undefined, g);
-    mesh(CYL, unit, [s.w / 4, s.h + 0.3, -s.d / 5], [0.16, 0.4, 0.16], g);
+    mesh(rbox(s.w + 0.48, 0.29, s.d + 0.48, 0.09), roofMat, [0, s.h + 0.23, 0], undefined, g);
+    mesh(rbox(s.w, 0.16, s.d, 0.07), roofMat, [0, s.h + 0.435, 0], undefined, g);
   }
   const dark = matte('#3a3532', { vary: 0.03, bump: 0.1 });
   if (s.clock) {
     // Little clock tower astride the ridge, face to the front.
-    const y0 = s.h + 0.1 + rh;
-    mesh(rbox(1.4, 1.6, 1.4, 0.05), body, [0, y0, 0], undefined, g);
+    const y0 = s.h + 0.45 + rh;
+    mesh(rbox(1.57, 2.09, 1.4, 0.05), body, [0, y0 - 0.25, 0], undefined, g);
     mesh(rbox(1.6, 0.14, 1.6, 0.04), trim, [0, y0 + 0.8, 0], undefined, g);
     mesh(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4), roofMat, [0, y0 + 1.3, 0], [1.15, 0.9, 1.15], g);
-    mesh(CYL, trim, [0, y0 + 0.1, 0.72], [0.5, 0.06, 0.5], g).rotation.x = Math.PI / 2;
+    mesh(CYL, trim, [0, y0 + 0.1, 0.72], [0.62, 0.06, 0.62], g).rotation.x = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(0.615, 0.044, 6, 40), dark, [0, y0 + 0.1, 0.75], undefined, g);
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      mesh(BOX, dark, [0.492 * Math.sin(a), y0 + 0.1 + 0.492 * Math.cos(a), 0.76], [0.047, 0.089, 0.02], g).rotation.z = -a;
+    }
     mesh(BOX, dark, [0, y0 + 0.25, 0.77], [0.06, 0.32, 0.02], g);
     mesh(BOX, dark, [0.1, y0 + 0.1, 0.77], [0.24, 0.05, 0.02], g);
   }
   if (s.cross) {
     const red = matte('#b7473f', { vary: 0.04, bump: 0.2 });
-    mesh(rbox(1.7, 1.7, 0.12, 0.05), trim, [0, s.h + 1.0, 0], undefined, g);
-    mesh(rbox(0.45, 1.3, 0.2, 0.04), red, [0, s.h + 1.0, 0], undefined, g);
-    mesh(rbox(1.3, 0.45, 0.2, 0.04), red, [0, s.h + 1.0, 0], undefined, g);
+    mesh(rbox(2.54, 2.35, 0.68, 0.12), trim, [0, s.h + 0.77, front - 0.23], undefined, g);
+    mesh(rbox(0.56, 1.68, 0.2), red, [0, s.h + 0.83, front + 0.17], undefined, g);
+    mesh(rbox(1.68, 0.56, 0.2), red, [0, s.h + 0.83, front + 0.18], undefined, g);
   }
   if (s.book) {
-    // Open book above the door: blue cover behind two tilted pages.
-    mesh(rbox(1.5, 0.56, 0.05, 0.02), roofMat, [0, 2.72, front + 0.08], undefined, g);
-    const page = matte('#f6f1e4', { vary: 0.03, bump: 0.1 });
-    for (const side of [-1, 1]) mesh(rbox(0.66, 0.48, 0.04, 0.02), page, [side * 0.33, 2.74, front + 0.2], undefined, g).rotation.y = -side * 0.35;
+    // An open book on the roof, with a folded spine and ink strokes on each page.
+    const page = matte('#fff5dd');
+    for (const d of [-1, 1]) {
+      const leaf = new THREE.Group();
+      leaf.position.set(d * 0.62, s.h + 1.42, 1.76);
+      leaf.rotation.set(-0.53, -d * 0.17, d * 0.12);
+      mesh(rbox(1.29, 1.69, 0.16), wood, [0, 0, 0], undefined, leaf);
+      mesh(rbox(1.21, 1.58, 0.105), page, [0, 0, 0.1], undefined, leaf);
+      for (let i = 0; i < 4; i++) mesh(BOX, wood, [0, 0.48 - i * 0.313, 0.158], [0.82, 0.04, 0.016], leaf);
+      batchScenery(leaf);
+      g.add(leaf);
+    }
   }
   if (s.cup) {
     // Coffee cup on its saucer, sitting on the ridge.
     const y0 = s.h + 0.1 + rh + 0.1;
     const cup = matte('#f3eee3', { vary: 0.03, bump: 0.1 });
-    mesh(CYL, cup, [0, y0, 0], [0.7, 0.07, 0.7], g);
-    mesh(new THREE.CylinderGeometry(0.5, 0.36, 0.65, 20), cup, [0, y0 + 0.36, 0], undefined, g);
-    mesh(CYL, matte('#5a3a28', { vary: 0.05 }), [0, y0 + 0.67, 0], [0.45, 0.02, 0.45], g);
-    mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 16), cup, [0.5, y0 + 0.4, 0], undefined, g);
+    mesh(CYL, cup, [0, y0, 0], [0.93, 0.09, 0.93], g);
+    mesh(new THREE.CylinderGeometry(0.72, 0.47, 0.94, 32), cup, [0, y0 + 0.51, 0], undefined, g);
+    mesh(CYL, matte('#5a3a28', { vary: 0.05 }), [0, y0 + 0.99, 0], [0.66, 0.02, 0.66], g);
+    mesh(new THREE.TorusGeometry(0.286, 0.08, 8, 20), cup, [0.696, y0 + 0.55, 0], undefined, g);
   }
 
   if (place.id === 'supermarket') {
@@ -403,79 +428,96 @@ function buildPlace(place) {
     }
     g.add(instanced(ROCK, matte('#ffffff'), fruit));
   }
-  addSign(g, place, Math.min(s.w * 0.95, 5.2), s.h - 0.7, front + 0.12);
+  addSign(g, place, Math.min(s.w * 0.9, s.awning ? 6.52 : 5.45), s.h - 0.59, front + 0.245);
   return g;
 }
 
-// Green Park: the round grass island inside the ring road, fenced, with the fountain at the back and
-// a sign over the gate at the front. The entire park is one selectable Place.
-function buildPark(place) {
-  const g = placeGroup(place, 0);
-  const R = PARK_R, TOP = 0.34;
-  const curb = matte(C.curb, { vary: 0.05, bump: 0.4, scale: 6 });
-  const pavers = matte(C.pave, { pattern: 'pavers', vary: 0.08, bump: 0.6 });
-  const wood = matte('#8a6446', { pattern: 'planks', vary: 0.12 });
-  const iron = matte(C.iron, { rough: 0.6, vary: 0.03, bump: 0.1 });
-  mesh(annulus(R - 0.2, R, TOP + 0.04), curb, [0, 0, 0], undefined, g);
-  mesh(CYL, matte(C.lawn, { vary: 0.14, bump: 0.8, scale: 1.4 }), [0, TOP / 2, 0], [R - 0.2, TOP, R - 0.2], g);
-  // Paths: from the gate to a paved circle round the fountain.
-  mesh(CYL, pavers, [0, TOP, FOUNTAIN_Z], [2.1, 0.02, 2.1], g);
-  slab(pavers, 0, (R - 0.2 + FOUNTAIN_Z + 2) / 2, 1.1, R - 0.2 - FOUNTAIN_Z - 2, TOP + 0.012, g, 0.03);
-
-  // Two-tier light-blue fountain.
+// Three glazed bowls with rolled stone rims, a finial and falling water jets.
+function fountain() {
   const f = new THREE.Group();
   f.name = N.FOUNTAIN;
-  f.position.set(0, TOP, FOUNTAIN_Z);
-  const blue = matte('#a9cfe2', { vary: 0.05, bump: 0.3, scale: 5 });
+  const china = matte('#e5f4ff', { vary: 0.035, bump: 0.15 });
+  const tile = matte('#52a9d6', { vary: 0.045, bump: 0.1 });
   const water = waterMaterial();
-  mesh(CYL, [blue, water, blue], [0, 0.2, 0], [1.45, 0.4, 1.45], f);
-  mesh(CYL, water, [0, 0.37, 0], [1.3, 0.02, 1.3], f);
-  mesh(CYL, blue, [0, 0.75, 0], [0.22, 1.0, 0.22], f);
-  mesh(new THREE.CylinderGeometry(0.75, 0.35, 0.3, 24), [blue, water, blue], [0, 1.3, 0], undefined, f);
-  mesh(CYL, water, [0, 1.44, 0], [0.65, 0.02, 0.65], f);
-  mesh(CYL, blue, [0, 1.65, 0], [0.1, 0.45, 0.1], f);
-  mesh(CONE8, new THREE.MeshStandardMaterial({ color: '#dcebee', roughness: 0.15, transparent: true, opacity: 0.55, depthWrite: false }), [0, 2.05, 0], [0.3, 0.6, 0.3], f);
+  const profile = (points, material) => {
+    const curve = points.map(([r, y]) => new THREE.Vector2(r, y));
+    mesh(new THREE.LatheGeometry(curve, 56), material, [0, 0, 0], undefined, f);
+  };
+  profile([[0, 0], [2.06, 0], [2.06, 0.2], [1.95, 0.31], [2, 0.52], [2.1, 0.61], [2.1, 0.71], [1.91, 0.71], [1.89, 0.58]], china);
+  profile([[1.96, 0.28], [2.02, 0.5], [2.08, 0.55]], tile);
+  profile([[0.64, 0.59], [0.66, 0.75], [0.44, 0.87], [0.34, 1.2], [0.52, 1.36], [1.18, 1.51], [1.29, 1.76],
+    [1.15, 1.76], [1.14, 1.65]], china);
+  profile([[0.35, 1.65], [0.36, 1.85], [0.23, 1.97], [0.21, 2.32], [0.72, 2.51], [0.78, 2.71], [0.66, 2.71], [0.64, 2.56]], china);
+  for (const [r, y] of [[2, 0.71], [1.22, 1.76], [0.72, 2.71]]) {
+    mesh(new THREE.TorusGeometry(r, 0.082, 8, 56).rotateX(Math.PI / 2), china, [0, y, 0], undefined, f);
+    mesh(new THREE.CylinderGeometry(r - 0.06, r - 0.06, 0.06, 56), water, [0, y - 0.078, 0], undefined, f);
+  }
+  const streams = [];
+  for (const [r, y, end, bottom, count] of [[1.22, 1.76, 1.7, 0.62, 10], [0.71, 2.71, 0.99, 1.68, 6]]) {
+    for (let i = 0; i < count; i++) {
+      const a = (i + 0.5) * Math.PI * 2 / count;
+      const arc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(r - 0.15, y - 0.05, 0),
+        new THREE.Vector3(end - 0.05, y + 0.58, 0), new THREE.Vector3(end, bottom, 0));
+      streams.push(new THREE.TubeGeometry(arc, 12, 0.033, 5).rotateY(a));
+      streams.push(new THREE.TorusGeometry(0.115, 0.019, 5, 12).rotateX(Math.PI / 2).translate(end, bottom + 0.045, 0).rotateY(a));
+    }
+  }
+  const spray = new THREE.MeshStandardMaterial({ color: '#89e5ff', roughness: 0.12, metalness: 0.08 });
+  mesh(mergeGeometries(streams), spray, [0, 0, 0], undefined, f);
+  profile([[0.13, 2.6], [0.09, 3.05], [0.17, 3.34], [0.14, 3.51], [0, 3.67]], water);
+  batchScenery(f);
+  return f;
+}
+
+function buildPark(place) {
+  const g = placeGroup(place, 0);
+  const R = PARK_R, TOP = 0.38;
+  const curb = matte('#edce9c', { vary: 0.08, bump: 0.4, scale: 6 });
+  const pavers = matte('#f6d9a4', { pattern: 'pavers', vary: 0.08, bump: 0.6 });
+  const wood = matte('#b77943', { pattern: 'planks', vary: 0.12 });
+  const iron = matte(C.iron, { rough: 0.6, vary: 0.03, bump: 0.1 });
+  mesh(annulus(R - 0.22, R, TOP + 0.025), curb, [0, 0, 0], undefined, g);
+  mesh(new THREE.CylinderGeometry(R - 0.19, R - 0.19, TOP, 96), matte('#9ac448', { vary: 0.12 }), [0, TOP / 2, 0], undefined, g);
+  mesh(annulus(2.84, 3.68, TOP + 0.025), pavers, [0, 0, FOUNTAIN_Z], undefined, g);
+  mesh(annulus(2.08, 2.82, TOP + 0.24), wood, [0, 0, FOUNTAIN_Z], undefined, g);
+  slab(pavers, 0, 4.08, 1.56, 3.25, TOP + 0.035, g, 0.05);
+  const f = fountain();
+  f.position.set(0, TOP + 0.2, FOUNTAIN_Z);
   g.add(f);
 
-  // Low white picket fence round the edge, open at the gate.
-  const gap = 0.16, ring = R - 0.4, pickets = [];
-  const n = Math.round((2 * Math.PI * ring) / 0.24);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    if (Math.abs(a - Math.PI / 2) < gap) continue; // +z: the gate
-    pickets.push([Math.cos(a) * ring, TOP, Math.sin(a) * ring, 1, 1, 1, -a + Math.PI / 2]);
+  const bushes = [], flowers = [], posts = [], rails = [];
+  const n = 36, ring = R - 0.33;
+  for (let i = 2; i <= n - 2; i++) {
+    const a = i * Math.PI * 2 / n;
+    posts.push([ring * Math.sin(a), TOP, ring * Math.cos(a), 2.9, 1.98, 3, a]);
+    if (i === n - 2) continue;
+    const mid = a + Math.PI / n;
+    for (const y of [0.28, 0.66]) rails.push([(ring - 0.05) * Math.sin(mid), TOP + y, (ring - 0.05) * Math.cos(mid), 0.98, 0.122, 0.075, mid]);
   }
-  const white = fenceWhite();
-  g.add(instanced(PICKET, white, pickets, 'park-fence'));
-  for (const y of [0.14, 0.34]) {
-    const rail = new THREE.TorusGeometry(ring - 0.03, 0.018, 4, 96, 2 * Math.PI - 2 * gap).rotateX(Math.PI / 2).rotateY(-(Math.PI / 2 + gap));
-    mesh(rail, white, [0, TOP + y, 0], undefined, g);
+  g.add(instanced(PICKET, fenceWhite(), posts, 'park-fence'));
+  g.add(instanced(BOX, fenceWhite(), rails, 'park-rails'));
+  for (let i = 0; i < 32; i++) {
+    const a = i * Math.PI / 16;
+    const s = 0.67 + 0.23 * rnd(i + 92);
+    bushes.push([2.48 * Math.sin(a), TOP + 0.22, FOUNTAIN_Z + 2.48 * Math.cos(a), s, s, s, a, pick(BUSH_GREENS, i)]);
   }
-
-  // Bushes and flowers inside the fence, flowers round the fountain, two benches by the path.
-  const bushes = [], flowers = [];
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2 + 0.2;
-    if (Math.abs(a - Math.PI / 2) < 0.45) continue;
-    const s = 0.55 + 0.2 * rnd(i + 90);
-    bushes.push([Math.cos(a) * (R - 1.0), TOP, Math.sin(a) * (R - 1.0), s, s * 0.9, s, rnd(i) * 6.28, pick(BUSH_GREENS, i)]);
-  }
-  for (let i = 0; i < 60; i++) {
-    const a = (i / 60) * Math.PI * 2;
-    if (Math.abs(a - Math.PI / 2) < 0.3) continue;
-    flowers.push([Math.cos(a) * (R - 1.75), TOP + 0.05, Math.sin(a) * (R - 1.75), 1, 1, 1, 0, pick(FLOWERS, i)]);
-  }
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2;
-    flowers.push([Math.cos(a) * 1.75, TOP + 0.08, FOUNTAIN_Z + Math.sin(a) * 1.75, 1, 1, 1, 0, pick(FLOWERS, i + 3)]);
+  for (let i = 0; i < 44; i++) {
+    const a = i * Math.PI / 22;
+    if (Math.abs(Math.sin(a)) < 0.2 && Math.cos(a) > 0) continue;
+    const s = 0.58 + 0.52 * rnd(i + 6);
+    const x = Math.sin(a) * 4.98, z = Math.cos(a) * 4.98;
+    bushes.push([x, TOP, z, s, s, s, a, pick(GREENS, i + 15)]);
+    for (let k = -1; k <= 1; k++) {
+      flowers.push([x + k * 0.18, TOP + s * (0.602 - Math.abs(k) * 0.081), z + 0.26 * s,
+        1.3, 1.3, 1.3, k * 0.44, pick(FLOWERS, i + k)]);
+    }
   }
   g.add(instanced(BUSH, FOLIAGE(), bushes, 'park-bushes'));
-  g.add(instanced(BLOSSOM, matte('#ffffff', { vary: 0.08, bump: 0.3, rough: 0.8 }), flowers, 'flowers'));
-  g.add(instanced(BENCH, [wood, iron], [[-1.4, TOP, 2.3, 1, 1, 1, Math.PI / 2], [1.4, TOP, 2.3, 1, 1, 1, -Math.PI / 2]], 'benches'));
-
-  // Small wooden sign over the gate.
-  for (const x of [-0.95, 0.95]) mesh(BOX, wood, [x, TOP + 0.75, R - 0.4], [0.1, 1.5, 0.1], g);
-  addSign(g, place, 3.4, TOP + 1.46, R - 0.4);
+  g.add(instanced(BLOSSOM, matte('#ffffff'), flowers, 'flowers'));
+  g.add(instanced(ROCK, matte('#ffdb53'), flowers.map(([x, y, z]) => [x, y + 0.02, z + 0.024, 0.054, 0.054, 0.054]), 'pollen'));
+  g.add(instanced(BENCH, [wood, iron], [-1, 1].map(d => [d * 2.34, TOP, 2.85, 1.46, 1.22, 1.32, -d * 0.85]), 'benches'));
+  for (const x of [-1.57, 1.57]) mesh(BOX, wood, [x, TOP + 0.77, R - 0.68], [0.14, 1.54, 0.14], g);
+  addSign(g, place, 4.65, TOP + 1.65, R - 0.55);
   return g;
 }
 
@@ -486,70 +528,43 @@ const annulus = (r0, r1, h) => {
   return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 64 }).rotateX(-Math.PI / 2);
 };
 
-// --- Scenery: plinth, plots, ring road and spokes, markings, planting, furniture, skyline
+// --- Scenery: plinth, plots, connected roads, markings, planting, furniture, skyline
 function buildScenery(root) {
   const W = MAP.width, D = MAP.depth;
-  const grass = matte(C.grass, { vary: 0.14, bump: 0.8, scale: 1.4 });
-  const pavers = matte(C.pave, { pattern: 'pavers', vary: 0.08, bump: 0.6 });
-  const curb = matte(C.curb, { vary: 0.05, bump: 0.4, scale: 6 });
   const iron = matte(C.iron, { rough: 0.6, vary: 0.03, bump: 0.1 });
-  const wood = matte('#8a6446', { pattern: 'planks', vary: 0.12 });
-  const white = matte(C.paint, { vary: 0.06, bump: 0.3, scale: 8 });
+  const wood = matte('#b87842', { pattern: 'planks', vary: 0.12 });
   const buildingsOnly = PLACES.filter((p) => p.id !== 'park');
 
   // Exhibition plinth: walnut base on a darker foot, the model board on top.
   mesh(rbox(W + 0.6, 1.4, D + 0.6, 0.12), matte(C.plinth, { pattern: 'planks', vary: 0.12, bump: 0.4, scale: 3 }), [0, -0.72, 0], undefined, root);
   mesh(rbox(W + 1.6, 0.35, D + 1.6, 0.1), matte('#996f49', { vary: 0.06 }), [0, -1.55, 0], undefined, root);
-  slab(grass, 0, 0, W, D, 0.02, root, 0.06);
+  buildStreets(root, instanced, BOX);
 
-  // Raised pavement plot under each building, a little deeper in front for the street furniture.
-  const plot = (p) => { const s = STYLE[p.id]; return { x: p.pos.x, z: p.pos.z + 0.5, w: s.w + 3.2, d: s.d + 2.8 }; };
-  for (const p of buildingsOnly) { const q = plot(p); mesh(rbox(q.w, PLOT, q.d, 0.05), pavers, [q.x, PLOT / 2, q.z], undefined, root); }
-
-  // Ring road (top 0.05) with a sidewalk and curb round it; spokes (top 0.09) from the ring to each plot.
-  const road = matte(C.asphalt, { vary: 0.1, bump: 0.5, scale: 6 });
-  mesh(new THREE.CylinderGeometry(1, 1, 1, 128), road, [0, 0.025, 0], [RING.r1, 0.05, RING.r1], root).name = 'roundabout';
-  mesh(annulus(RING.r1, RING.r1 + 1.2, 0.07), pavers, [0, 0, 0], undefined, root).name = 'sidewalks';
-  mesh(annulus(RING.r1, RING.r1 + 0.14, 0.08), curb, [0, 0, 0], undefined, root).name = 'curbs';
-  const marks = [];
-  const SPOKE_W = 2.8;
-  for (const p of buildingsOnly) {
-    const len = Math.hypot(p.pos.x, p.pos.z), dx = p.pos.x / len, dz = p.pos.z / len, rot = Math.atan2(dx, dz);
-    const r0 = RING.r1 - 0.6;
-    mesh(BOX, road, [dx * (r0 + len) / 2, 0.045, dz * (r0 + len) / 2], [SPOKE_W, 0.09, len - r0], root).rotation.y = rot;
-    // Zebra crossing where the ring sidewalk crosses the spoke: stripes along the spoke, spaced across it.
-    const zc = RING.r1 + 0.6;
-    for (let i = -2; i <= 2; i++) marks.push([dx * zc + dz * i * 0.5, 0.092, dz * zc - dx * i * 0.5, 0.28, 0.01, 1.0, rot]);
+  // The timber base has a planted lip on the near side of the boulevard.
+  const pickets = [], rails = [];
+  for (const d of [-1, 1]) {
+    for (let x = 10; x <= 19.6; x += 0.78) pickets.push([d * x, PLOT, 17.72, 3.4, 1.8, 3.4]);
+    for (const y of [0.24, 0.56]) rails.push([d * 14.78, PLOT + y, 17.69, 9.6, 0.105, 0.08]);
   }
-  const DASHES = 28, mid = (RING.r0 + RING.r1) / 2;
-  for (let i = 0; i < DASHES; i++) {
-    const a = (i / DASHES) * Math.PI * 2;
-    marks.push([Math.cos(a) * mid, 0.055, Math.sin(a) * mid, 0.12, 0.01, 0.7, -a]);
+  root.add(instanced(PICKET, fenceWhite(), pickets, 'front-fence'));
+  root.add(instanced(BOX, fenceWhite(), rails, 'rails'));
+
+  // Groups of street trees flank the facades rather than masking them.
+  const spots = [], lawns = [];
+  for (const d of [-1, 1]) {
+    for (const [x, z, s] of [
+      [18.55, -15, 1.85], [17, -16.4, 1.46], [7.8, -15.2, 1.62], [6.1, -12.8, 1.2],
+      [18.6, -10.6, 1.36],
+      [18.25, 4.3, 1.55], [17.95, 0.5, 1.13], [12.85, 0.48, 0.66], [18.55, 8.9, 1.18], [8.65, 7.7, 0.8],
+    ]) spots.push([x * d, z, s]);
+    for (const [x, z, w, l] of [[13, -15.97, 13.9, 3.95], [18.76, -12.32, 2.32, 8.2], [6.72, -13.5, 4.15, 6.18],
+      [18.47, 7.85, 2.84, 9.25], [17.9, 0.55, 2.54, 3.29], [12.75, 0.55, 2.86, 3.29], [13.8, 3.93, 7.38, 3.15],
+      [8.32, 9.6, 2.68, 3.35]]) lawns.push([d * x, PLOT, z, w, 0.09, l]);
   }
-  root.add(instanced(BOX, white, marks, 'markings'));
-
-  // White picket fence along the front edge.
-  const pickets = [];
-  for (let x = -W / 2 + 0.2; x <= W / 2 - 0.2; x += 0.24) pickets.push([x, 0.02, D / 2 - 0.2, 1, 1, 1]);
-  const fw = fenceWhite();
-  root.add(instanced(PICKET, fw, pickets, 'front-fence'));
-  for (const y of [0.16, 0.36]) mesh(BOX, fw, [0, y, D / 2 - 0.22], [W - 0.4, 0.035, 0.03], root);
-
-  // Trees: many round trees round the outer edge, a few groves on the open lawns.
-  const spots = [];
-  for (let z = -14.5; z <= 14.5; z += 3.2) spots.push([-W / 2 + 1.2, z], [W / 2 - 1.2, z]);
-  for (const x of [-6.8, 6.8, -18.5, 18.5]) spots.push([x, -16.6]);
-  for (const x of [-18.6, -6.5, -3.3, 0, 3.3, 6.5, 18.6]) spots.push([x, D / 2 - 1.4]);
-  spots.push([-6.7, -11.4], [6.7, -11.4], [-11.5, -3], [11.5, -3], [-15.5, -6.5], [15.5, -6.5], [-15.5, 2], [15.5, 2],
-    [-12, 3.6], [12, 3.6], [-5.5, 11.5], [5.5, 11.5], [-4, 14.8], [4, 14.8]);
-  const size = (i) => 0.8 + 0.3 * rnd(i);
-  const trunks = instanced(TRUNK, matte(C.trunk, { vary: 0.1, bump: 1, scale: 8 }), spots.map(([x, z], i) => [x, 0.65 * size(i), z, 0.14, 1.3 * size(i), 0.14]));
-  trunks.name = N.TREE_TRUNKS;
-  root.add(trunks);
-  root.add(instanced(CROWN, FOLIAGE(), spots.map(([x, z], i) => {
-    const s = size(i);
-    return [x, 1.75 * s, z, s, s * 1.05, s, rnd(i + 50) * 6.28, pick(GREENS, i + 7)];
-  }), N.TREES));
+  root.add(instanced(rbox(1, 1, 1, 0.08), matte('#97be4c',{vary:0.15, bump:0.8}), lawns, 'lawns'));
+  root.add(instanced(TRUNK, matte(C.trunk), spots.map(([x, z, s]) => [x, PLOT+0.85 * s, z, 0.19 * s, 1.7 * s, 0.19 * s]), N.TREE_TRUNKS));
+  root.add(instanced(CROWN, FOLIAGE(), spots.map(([x, z, s], i) =>
+    [x, PLOT+2 * s, z, s, s * (1.12 + 0.26 * rnd(i)), s, rnd(i + 50) * 6.28, pick(GREENS, i + 7)]), N.TREES));
 
   // Bushes with flowers at each building's front corners and under the groves.
   const bushes = [], flowers = [];
@@ -565,20 +580,30 @@ function buildScenery(root) {
     const s = STYLE[p.id];
     for (const side of [-1, 1]) bush(p.pos.x + side * (s.w / 2 + 0.6), PLOT, p.pos.z + s.d / 2 - 0.4, 0.7, bi++);
   }
-  for (const [x, z] of [[-13.5, -4.5], [13.5, -4.5], [-13.8, 0.4], [13.8, 0.4], [-9.8, 5], [9.8, 5], [-16.5, -7.2], [16.5, -7.2]]) bush(x, 0.04, z, 0.8, bi++);
+  for (const d of [-1, 1]) {
+    for (const [x, z] of [[18.8, 17.1], [17, 17.3], [12.3, 17.1], [10.2, 17.3], [8.8, 17.25], [1.35, 11.2], [0.45, 11.35],
+      [17.62, -10.5], [16.8, -10.94], [10.28, -10.81], [9.42, -10.66],
+      [17.8, -0.44], [13.14, -0.5], [12.01, 0.09], [12.54, 1.56], [6.45, -11.15], [5.26, -11.1], [17.7, 11.5], [18.7, 11.4], [8.05, 8.8]]) {
+      bush(d * x, PLOT, z, 0.84 + rnd(bi) * 0.63, bi++);
+    }
+  }
   root.add(instanced(BUSH, FOLIAGE(), bushes, 'bushes'));
   root.add(instanced(BLOSSOM, matte('#ffffff', { vary: 0.08, bump: 0.3, rough: 0.8 }), flowers, 'flowers'));
 
   // Street furniture: library bench, cafe terrace (parasol table, two chairs) and chalkboard.
   const lib = PLACES.find((p) => p.id === 'library'), cafe = PLACES.find((p) => p.id === 'cafe');
-  const benches = [[lib.pos.x - 2, PLOT, lib.pos.z + STYLE.library.d / 2 + 0.8, 1, 1, 1, 0]];
+  const benches = [[lib.pos.x - 2, PLOT, lib.pos.z + STYLE.library.d / 2 + 0.8, 1.58, 1.36, 1.4, 0]];
+  for (const d of [-1, 1]) {
+    benches.push([d * 12.8, PLOT, 2.44, 1.56, 1.28, 1.31, 0],
+      [d * 17.88, PLOT, -1.49, 1.56, 1.28, 1.31, Math.PI]);
+  }
   root.add(instanced(BENCH, [wood, iron], benches, 'benches'));
   const cf = STYLE.cafe, tx = cafe.pos.x - cf.w / 2 - 0.45, tz = cafe.pos.z + cf.d / 2 + 0.6;
   const cream = matte('#f3eee3', { vary: 0.03, bump: 0.1 });
   mesh(CYL, iron, [tx, PLOT + 0.35, tz], [0.04, 0.7, 0.04], root);
   mesh(CYL, cream, [tx, PLOT + 0.72, tz], [0.42, 0.04, 0.42], root);
   mesh(CYL, iron, [tx, PLOT + 1.2, tz], [0.03, 1.0, 0.03], root);
-  mesh(CONE8, awningMaterial(cafe.color), [tx, PLOT + 1.85, tz], [0.95, 0.35, 0.95], root);
+  mesh(CONE8, awningMaterial(cafe.color), [tx, PLOT + 2.02, tz], [1.26, 0.53, 1.26], root);
   for (const side of [-1, 1]) {
     const cx = tx + side * 0.7;
     mesh(rbox(0.4, 0.05, 0.4, 0.02), wood, [cx, PLOT + 0.45, tz], undefined, root);
@@ -595,23 +620,21 @@ function buildScenery(root) {
     mesh(BOX, matte('#2f3a34', { vary: 0.05, bump: 0.2 }), [0, 0.47, side * 0.055], [0.48, 0.65, 0.01], leaf);
     board.add(leaf);
   }
+  const chalk = [];
+  for (let i = 0; i < 5; i++) chalk.push([0, 0.68 - i * 0.11, 0.061, i === 0 ? 0.3 : 0.21 + 0.16 * rnd(i), 0.024, 0.01]);
+  board.children[1].add(instanced(BOX, cream, chalk));
+  board.scale.setScalar(1.33);
   root.add(board);
 
-  // Street lamps: round the ring sidewalk between the spokes, and at each plot's front corners.
   const lamps = [];
-  const spokeAngles = buildingsOnly.map((p) => Math.atan2(p.pos.z, p.pos.x));
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2 + 0.1;
-    if (spokeAngles.some((s) => Math.abs(Math.atan2(Math.sin(a - s), Math.cos(a - s))) < 0.28)) continue;
-    lamps.push([Math.cos(a) * (RING.r1 + 1.05), 0.07, Math.sin(a) * (RING.r1 + 1.05), 1, 1, 1]);
+  for (const d of [-1, 1]) {
+    for (const [x, z] of [[5.5, -9.94], [17.6, -7.58], [10.1, -7.79], [7.18, 11.9], [18.86, 11.98]]) {
+      lamps.push([d * x, PLOT, z, 1.32, 1.22, 1.32]);
+    }
   }
-  for (const p of buildingsOnly) {
-    const q = plot(p);
-    for (const side of [-1, 1]) lamps.push([q.x + side * (q.w / 2 - 0.35), PLOT, q.z + q.d / 2 - 0.35, 1, 1, 1]);
-  }
-  const lantern = matte('#f6e3bd', { rough: 0.5, vary: 0, bump: 0, emissive: '#ffc36e', emissiveIntensity: 0.9 });
+  const lantern = matte('#fff7cd', { rough: 0.5, vary: 0, bump: 0, emissive: '#ffc36e', emissiveIntensity: 1.65 });
   root.add(instanced(LAMP, [iron, lantern], lamps, 'lamps'));
-  root.add(lightHalos(lamps.flatMap(([x, y, z]) => [x, y + 2.45, z]), '#ffb450', 1.5, 0.52));
+  root.add(lightHalos(lamps.flatMap(([x, y, z]) => [x, y + 2.45 * 1.22, z]), '#ffb450', 2.05, 0.62));
 
   // Skyline backdrop: flat cardboard towers in blues and greys along the back edge, windows on the front row.
   const towers = [], windows = [];
@@ -633,7 +656,7 @@ function buildScenery(root) {
 }
 const SKY_BACK = ['#729bc9', '#98bad6', '#8eaac9', '#7299c0'];
 const SKY_FRONT = ['#7f98b2', '#8e9aa6', '#6f8aa6', '#9aa7b3', '#86a0b8'];
-const GREENS = ['#438f3a', '#559b3b', '#34783c', '#70a847', '#4b8536'];
+const GREENS = ['#428945', '#82b337', '#186744', '#a5c247', '#548d36'];
 const BUSH_GREENS = ['#387e39', '#4a9140', '#2e703c'];
 const FLOWERS = ['#e76e85', '#fff0d2', '#af70c1', '#efb83f', '#f49363'];
 const FOLIAGE = () => matte('#ffffff', { vary: 0.16, bump: 1.4, scale: 4, rough: 0.92 });
@@ -831,7 +854,7 @@ export function createCity(container) {
   for (const x of [-1, 1]) for (const z of [-1, 1]) for (const y of [-0.6, 4]) corners.push(new THREE.Vector3(x * (MAP.width / 2 + 0.3), y, z * (MAP.depth / 2 + 0.3)));
   corners.push(new THREE.Vector3(0, 16.9, -MAP.depth / 2 - 2), new THREE.Vector3(0, -2, MAP.depth / 2 + 2));
   const target = new THREE.Vector3(0, 3.15, 0);
-  const dir = new THREE.Vector3(0, 0.45, 0.92).normalize();
+  const dir = new THREE.Vector3(0, 0.5, 0.92).normalize();
   const free = { x0: -1 + (2 * inset.left) / container.clientWidth, y0: -1 + (2 * inset.bottom) / container.clientHeight };
   const dist = fitDistance(camera, target, dir, corners, free);
   controls.target.copy(target);

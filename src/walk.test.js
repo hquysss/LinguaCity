@@ -34,3 +34,10 @@ test('no Place when standing away from every door', () => {
 test('no Place when standing behind the building, far from its front door', () => {
   assert.equal(doorInRange({ x: -9, z: -3 }, doors, 2.5), null);
 });
+
+test('the park has a round edge and its square corners remain walkable', () => {
+  const island = [{ x: 0, z: 0, radius: 6 }];
+  const move = pos => step(pos, { x: -.5, z: 0 }, island, bounds, .4);
+  assert.deepEqual(move({ x: 6.5, z: 0 }), { x: 6.5, z: 0 });
+  assert.deepEqual(move({ x: 5.5, z: 5 }), { x: 5, z: 5 });
+});

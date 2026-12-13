@@ -1,17 +1,20 @@
 // Walk mode (ticket 09): a small character walked with WASD/arrows or a touch joystick, a follow
 // camera, collision with buildings, the Green Park island and the map edge, and a "Vào" button at a Place's door.
 import * as THREE from 'three';
-import { PLACES, MAP } from './places.js';
+import { groundHeight } from './streets.js';
+import { PLACES, MAP, RING } from './places.js';
 import * as N from './names.js';
 import { makeFigure } from './figures.js';
 import { prefersReducedMotion } from './dom.js';
 
 /**
  * Move a circle of `radius` at `pos` by `delta` on the ground plane, one axis at a time so it slides
- * along walls. `boxes`/`bounds` are {minX,maxX,minZ,maxZ}; the circle stays inside `bounds`.
+ * along walls. Obstacles are boxes or circular islands, and the player stays in bounds.
  */
 export function step(pos, delta, boxes, bounds, radius) {
-  const hits = (x, z) => boxes.some((b) => x > b.minX - radius && x < b.maxX + radius && z > b.minZ - radius && z < b.maxZ + radius);
+  const hits = (x, z) => boxes.some((b) => b.radius !== undefined
+    ? Math.hypot(x - b.x, z - b.z) < b.radius + radius
+    : x > b.minX - radius && x < b.maxX + radius && z > b.minZ - radius && z < b.maxZ + radius);
   const clamp = (v, lo, hi) => Math.min(hi - radius, Math.max(lo + radius, v));
   let { x, z } = pos;
   const nx = clamp(x + delta.x, bounds.minX, bounds.maxX);
@@ -54,7 +57,7 @@ function footTrail(scene) {
         p.position.copy(position);
         p.position.x += (i - 1) * .26;
         p.position.z += Math.random() * .44 - .22;
-        p.position.y = .18;
+        p.position.y += 0.08;
         p.userData.life = .6;
         next = (next + 1) % particles.length;
       }
@@ -94,9 +97,10 @@ export function setupWalk(city, { open, isPaused, chime }) {
   const { scene, camera, controls, buildings, onFrame } = city;
   const { root: player, pose } = makeFigure({ player: true, shadows: city.quality === 'high' });
   let phase = 0, stride = 0;
-  player.position.set(-2.5, 0, 9.6); // ring sidewalk, in front of Green Park
+  player.position.set(0, groundHeight(0, 9.95), 9.95); // On the median, facing Green Park.
   player.visible = false;
   scene.add(player);
+  player.rotation.y = Math.PI;
   const trail = footTrail(scene);
   const bounds = { minX: -MAP.width / 2, maxX: MAP.width / 2, minZ: -MAP.depth / 2, maxZ: MAP.depth / 2 };
 
@@ -133,7 +137,9 @@ export function setupWalk(city, { open, isPaused, chime }) {
       overview = { pos: camera.position.clone(), target: controls.target.clone(), minDistance: controls.minDistance };
       controls.enableZoom = false;
       controls.minDistance = 0;
-      boxes = [...buildings.values()].map(box2d);
+      boxes = [...buildings].map(([id, building]) => id === 'park'
+        ? { x: building.position.x, z: building.position.z, radius: RING.r0 }
+        : box2d(building));
       // The park's door is its gate: the front of the island, like a building's front door.
       doors = PLACES.filter((p) => buildings.has(p.id)).map((p) => {
         const b = box2d(buildings.get(p.id));
@@ -211,6 +217,7 @@ export function setupWalk(city, { open, isPaused, chime }) {
       traveled = Math.hypot(next.x - player.position.x, next.z - player.position.z);
       player.position.x = next.x;
       player.position.z = next.z;
+      player.position.y = groundHeight(next.x, next.z);
       player.rotation.y = Math.atan2(dx, dz);
     }
     const lastStep = Math.floor(phase / Math.PI);

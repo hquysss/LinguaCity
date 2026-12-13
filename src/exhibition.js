@@ -68,17 +68,17 @@ function displaySign(w, h, r, draw) {
     depth: 0.16, bevelThickness: 0.065, bevelSize: 0.08, bevelSegments: 3, curveSegments: 6,
   });
   frame.translate(0, 0, -0.225);
-  const sign = new THREE.Mesh(frame, new THREE.MeshStandardMaterial({ color: '#ffc53d', roughness: 0.42 }));
+  const sign = new THREE.Mesh(frame, new THREE.MeshStandardMaterial({ color: '#ba7038', roughness: 0.82 }));
   const face = artwork(w, h, c => {
     const screen = c.createLinearGradient(0, 0, 0, h);
-    screen.addColorStop(0, '#235ca5');
-    screen.addColorStop(1, '#092655');
+    screen.addColorStop(0, '#ffe0a6');
+    screen.addColorStop(1, '#efb66e');
     c.beginPath();
     c.roundRect(0, 0, w, h, r);
     c.fillStyle = screen;
     c.fill();
     c.lineWidth = 0.1;
-    c.strokeStyle = '#ffefab';
+    c.strokeStyle = '#ffedbe';
     c.stroke();
     draw(c);
   });
@@ -90,26 +90,21 @@ function displaySign(w, h, r, draw) {
 function learnPlate(c) {
   // Network lives on the physical model only, after the four in-app steps.
   const labels = [...LEARN_STEPS.map(step => step.label), 'Network'];
-  const spacing = 3.6, first = 2.1, y = 1.16;
-  c.strokeStyle = '#bce6ff';
-  c.lineWidth = 0.08;
-  c.lineCap = 'round';
-  c.setLineDash([0.12, 0.2]);
-  c.beginPath();
-  c.moveTo(first, y);
-  c.lineTo(first + spacing * (labels.length - 1), y);
-  c.stroke();
-  const gold = c.createLinearGradient(0, y - 0.75, 0, y + 0.75);
-  gold.addColorStop(0, '#fff58a');
-  gold.addColorStop(1, '#ffb51e');
+  const colors = ['#fd88a6', '#ff9940', '#b2db64', '#75caf3', '#ca9af5'];
+  lettering(c, 'L . E . A . R . N', 9.3, 0.85, 1.32, navy);
   labels.forEach((label, i) => {
-    const x = first + i * spacing;
-    disc(c, x, y + 0.08, 0.79, '#071f49');
-    disc(c, x, y, 0.76, '#fff9da');
-    disc(c, x, y, 0.70, gold);
-    lettering(c, label[0], x, y, 1.23, navy);
-    lettering(c, label, x, 2.45, 0.72, '#ffffff');
+    const x = 2.18 + i * 3.56;
+    c.fillStyle = '#b87847';
+    c.beginPath();
+    c.roundRect(x - 1.65, 1.81, 3.3, 1.13, 0.55);
+    c.fill();
+    c.fillStyle = colors[i];
+    c.beginPath();
+    c.roundRect(x - 1.65, 1.72, 3.3, 1.13, 0.55);
+    c.fill();
+    lettering(c, label, x, 2.28, 0.68, '#172949');
   });
+  for (const x of [2, 16.6]) lettering(c, '★', x, 0.86, 1.09, '#e49024');
 }
 
 // Four-point glints drift upwards and fade by shrinking, leaving the lettering clear.
@@ -160,11 +155,11 @@ export function addExhibition(scene, depth, lightHalos) {
     `);
   };
   const motto = displaySign(18, 1.56, 0.72, (c) => {
-    lettering(c, 'Smart City – Smart Learning', 9, 0.78, 0.97, '#ffffff');
-    for (const x of [1, 17]) disc(c, x, 0.78, 0.16, '#ffda56');
+    lettering(c, 'Smart City – Smart Learning', 9, 0.78, 1.04, '#35221f');
+    for (const x of [1, 17]) disc(c, x, 0.78, 0.13, '#aa602a');
   });
   heading.add(title, motto, lightHalos([-8, 0, 0.04, 8, 0, 0.04], '#ffe987', 2.1, 0.66));
-  heading.position.set(0, 9.68, -depth / 2 + 0.7);
+  heading.position.set(0, 10.02, -depth / 2 + 0.7);
   const plate = displaySign(18.6, 3.15, 0.48, learnPlate);
   plate.rotation.x = -0.52;
   plate.position.set(0, 0.5, depth / 2 + 1.45);
@@ -179,7 +174,7 @@ export function addExhibition(scene, depth, lightHalos) {
     shine.value = (t % 5.5) * 0.68 - 0.3;
     heading.rotation.z = 0.014 * Math.sin(t * 1.4);
     plate.rotation.x = -0.52 + 0.045 * Math.sin(t * 1.65);
-    heading.position.y = 9.68 + Math.sin(t * 1.52) * 0.42;
+    heading.position.y = 10.02 + Math.sin(t * 1.52) * 0.42;
     plate.position.y = 0.5 + Math.sin(t * 1.82) * 0.3;
     pulse.position.x = -7.2 * Math.cos(t * 0.85);
   };
