@@ -252,11 +252,15 @@ function placeGroup(place, y) {
   return g;
 }
 
-// Name sign: a thin board, readable from front and back.
+// Group the four edges and both labelled faces into just two draws per sign.
+const SIGN_BOARD = BOX.clone();
+SIGN_BOARD.clearGroups();
+SIGN_BOARD.addGroup(0, 24, 0);
+SIGN_BOARD.addGroup(24, 12, 1);
 function addSign(g, place, w, y, z) {
   const trimM = matte(C.trim, { vary: 0.03, bump: 0.2 });
   const sm = signMaterial(place);
-  mesh(BOX, [trimM, trimM, trimM, trimM, sm, sm], [0, y, z], [w, w / 4, 0.08], g).name = N.SIGN;
+  mesh(SIGN_BOARD, [trimM, sm], [0, y, z], [w, w / 4, 0.08], g).name = N.SIGN;
 }
 
 // White picket: a slat with a pointed top, base at y=0.
@@ -518,9 +522,11 @@ function buildScenery(root) {
   const wood = matte('#b87842', { pattern: 'planks', vary: 0.12 });
   const buildingsOnly = PLACES.filter((p) => p.id !== 'park');
 
+  // Draw the large ground layers last, top to bottom. Depth testing can then
+  // reject fragments already covered by buildings, trees or the road.
   // Exhibition plinth: walnut base on a darker foot, the model board on top.
-  mesh(rbox(W + 0.6, 1.4, D + 0.6, 0.12), matte(C.plinth, { pattern: 'planks', vary: 0.12, bump: 0.4, scale: 3 }), [0, -0.72, 0], undefined, root);
-  mesh(rbox(W + 1.6, 0.35, D + 1.6, 0.1), matte('#996f49', { vary: 0.06 }), [0, -1.55, 0], undefined, root);
+  mesh(rbox(W + 0.6, 1.4, D + 0.6, 0.12), matte(C.plinth, { pattern: 'planks', vary: 0.12, bump: 0.4, scale: 3 }), [0, -0.72, 0], undefined, root).renderOrder = 3;
+  mesh(rbox(W + 1.6, 0.35, D + 1.6, 0.1), matte('#996f49', { vary: 0.06 }), [0, -1.55, 0], undefined, root).renderOrder = 4;
   buildStreets(root, instanced, BOX);
 
   // The timber base has a planted lip on the near side of the boulevard.
@@ -688,15 +694,18 @@ export function createCity(container) {
   const scene = new THREE.Scene();
   scene.background = daylight();
 
-  // Daylight: a studio environment (a one-off bake, cheap on phones too) for soft fill and reflections
-  // in glass and water, a sky/ground hemisphere, and a lower warm sun from the left so shadows fall
-  // sideways across the streets where the camera sees them, with lit and shaded sides on every block.
-  const room = new RoomEnvironment();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = 0.42;
-  room.dispose();
-  pmrem.dispose();
+  // Low quality uses a constant fill instead of baking the studio and
+  // sampling its reflections per pixel, especially costly on mobile GPUs.
+  if (quality === 'low') {
+    scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+  } else {
+    const room = new RoomEnvironment();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(room, 0.04).texture;
+    scene.environmentIntensity = 0.42;
+    room.dispose();
+    pmrem.dispose();
+  }
   scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', 0.32));
   const sun = new THREE.DirectionalLight('#fff1dc', 2.8);
   sun.position.set(-28, 21, 10);
@@ -790,16 +799,18 @@ export function createCity(container) {
 
   // Keep the overview and flights centred in the space beside or above the menu.
   const inset = { left: 0, bottom: 0 };
-  let menuRect = null, panelOpen = false;
+  let panelOpen = false;
   const menu = document.getElementById('menu');
   let targetInset;
-  function wanted() {
+  function measureMenu() {
+    const menuRect = menu.getBoundingClientRect();
     const { clientWidth: w, clientHeight: h } = container;
     const out = { left: 0, bottom: 0 };
     if (w > 700) {
       if (menuRect?.width) out.left = Math.min(w * 0.35, menuRect.right);
     } else if (menuRect?.height) out.bottom = Math.min(h * 0.4, h - menuRect.top);
-    return out;
+    targetInset = out;
+    container.parentElement.style.setProperty('--menu-inset', (w <= 700 ? h - menuRect.top : 0) + 'px');
   }
   function applyOffset() {
     const { clientWidth: w, clientHeight: h } = container;
@@ -820,8 +831,7 @@ export function createCity(container) {
   }
   function resize() {
     sizeBuffers();
-    menuRect = menu.getBoundingClientRect();
-    targetInset = wanted();
+    measureMenu();
     Object.assign(inset, targetInset);
     applyOffset();
   }
@@ -850,10 +860,7 @@ export function createCity(container) {
   camera.position.copy(target).addScaledVector(dir, dist);
   controls.update();
   addEventListener('resize', resize);
-  new ResizeObserver(() => {
-    menuRect = menu.getBoundingClientRect();
-    targetInset = wanted();
-  }).observe(menu);
+  new ResizeObserver(measureMenu).observe(menu);
 
   // Reuse the high-quality sun map between updates. Vehicles still move at the display rate.
   let lastShadowUpdate = -Infinity, framesSinceShadow = 0;
@@ -871,13 +878,15 @@ export function createCity(container) {
     // Keep flights moving on slow devices. Walking and traffic cap their own simulation steps.
     const dt = Math.min(elapsed / 1000, 0.2);
     const density = renderer.getPixelRatio();
-    slowFrames = (density > 1 || aoOn) && elapsed > 40 ? slowFrames + 1 : 0;
-    if (slowFrames >= 24) {
-      // Step the pixel density down first, then give up contact shading.
-      if (density > 1) {
-        densityLimit = Math.max(1, density - 0.25);
+    // A single fast frame shouldn't mask sustained stutter. Leave isolated
+    // shader compilation stalls alone, then trade pixels for motion on slow GPUs.
+    slowFrames = Math.max(0, slowFrames + (elapsed > 35 ? 1 : -1));
+    if (slowFrames >= 16) {
+      if (density <= 1 && aoOn) dropAo();
+      else if (density > 0.75) {
+        densityLimit = Math.max(density > 1 ? 1 : 0.75, density - 0.25);
         sizeBuffers();
-      } else dropAo();
+      }
       slowFrames = 0;
     }
     if (quality === 'high' && ++framesSinceShadow >= 3 && now - lastShadowUpdate >= 90) {
@@ -902,11 +911,11 @@ export function createCity(container) {
     setPlaceGlow(id) {
       const sign = buildings.get(id)?.getObjectByName(N.SIGN) ?? null;
       if (sign === glowingSign) return;
-      if (glowingSign) glowingSign.material[4].emissiveIntensity = 0;
+      if (glowingSign) glowingSign.material[1].emissiveIntensity = 0;
       glowingSign = sign;
       signHalo.visible = !!sign;
       if (!sign) return;
-      sign.material[4].emissiveIntensity = 0.38;
+      sign.material[1].emissiveIntensity = 0.38;
       sign.getWorldPosition(signHalo.position);
       signHalo.position.z += sign.scale.z;
       signHalo.material.size = sign.scale.x * 1.45;

@@ -72,12 +72,14 @@ export function buildStreets(root, instanced, box) {
   const sheet = new THREE.Mesh(new THREE.BoxGeometry(MAP.width, ROAD, MAP.depth), asphalt);
   sheet.position.y = ROAD / 2;
   sheet.name = 'roundabout';
+  sheet.renderOrder = 2;
   root.add(sheet);
   for (const block of blocks) {
     const geometry = new THREE.ExtrudeGeometry(block, { depth: PAVEMENT, bevelEnabled: false, curveSegments: 14 });
     geometry.rotateX(Math.PI / 2).translate(0, PAVEMENT, 0);
     const plot = new THREE.Mesh(geometry, block === blocks[3] ? grass : stone);
     plot.name = 'sidewalks';
+    plot.renderOrder = 1;
     root.add(plot);
   }
   const lip = MAP.depth / 2 - verge;

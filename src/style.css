@@ -388,16 +388,20 @@ button.primary:hover { background: #194f69; }
 #walk-enter { bottom: 32px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; }
 #walk-enter[hidden], #joystick[hidden] { display: none; }
 #joystick {
-  position: fixed; z-index: 4; left: 50%; bottom: 140px; margin-left: -60px;
+  position: fixed; z-index: 4; left: 280px; bottom: 32px;
   width: 120px; height: 120px; border-radius: 50%;
   background: rgb(255 253 247 / 0.45); border: 2px solid rgb(255 253 247 / 0.9);
   touch-action: none; display: grid; place-items: center;
 }
 #joystick span { width: 52px; height: 52px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); pointer-events: none; }
 
+@media (min-width: 701px) and (max-width: 1060px) {
+  #walk-enter { left: auto; right: 16px; transform: none; }
+}
+
 @media (max-width: 700px) {
-  #walk-enter { bottom: 168px; left: auto; right: 12px; transform: none; max-width: calc(100% - 132px); }
-  #joystick { left: 12px; margin-left: 0; bottom: 168px; width: 96px; height: 96px; }
+  #walk-enter { bottom: calc(var(--menu-inset) + 40px); left: auto; right: 12px; transform: none; max-width: calc(100vw - 150px); }
+  #joystick { left: 16px; bottom: calc(var(--menu-inset) + 14px); width: 104px; height: 104px; }
 }
 
 @media (max-height: 500px) {

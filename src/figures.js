@@ -24,8 +24,10 @@ function tint(geometry, hex) {
   return geometry;
 }
 
+const detailShape = new THREE.SphereGeometry(1, 7, 5);
+const ovalShape = new THREE.SphereGeometry(1, 12, 8);
 function oval(x, y, z, rx, ry, rz, color, tilt = 0) {
-  const geometry = rx < 0.02 ? new THREE.SphereGeometry(1, 7, 5) : new THREE.SphereGeometry(1, 12, 8);
+  const geometry = (rx < 0.02 ? detailShape : ovalShape).clone();
   return tint(geometry.scale(rx, ry, rz).rotateZ(tilt).translate(x, y, z), color);
 }
 
@@ -75,7 +77,7 @@ function lock(points, width, color) {
 
 // Soft cheeks, a narrower chin, a brushed wash of blush and shadow at the hairline.
 function face(skin, hero) {
-  const g = new THREE.SphereGeometry(1, hero ? 52 : 32, hero ? 36 : 22);
+  const g = new THREE.SphereGeometry(1, hero ? 52 : 20, hero ? 36 : 14);
   const pos = g.attributes.position;
   const colors = [];
   const base = new THREE.Color(skin);

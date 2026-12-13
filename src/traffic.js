@@ -108,6 +108,31 @@ export function addTraffic(city) {
     return spawn(root, loop, loop.length * (0.1 + 0.17 * i), 0.82 + 0.09 * (i % 3), pose);
   });
 
+  // At the park gate vehicles cross directly through the player's sightline.
+  // Fade only the blocking vehicle, without touching the shared vehicle paint.
+  const player = scene.getObjectByName(N.PLAYER);
+  const sight = new THREE.Ray(), bounds = new THREE.Box3();
+  const traffic = vehicles.map(vehicle => {
+    const mesh = vehicle.children[0];
+    const solid = mesh.material;
+    const faded = Object.assign(solid.clone(), { transparent: true });
+    return { mesh, solid, faded, opacity: 1 };
+  });
+  function clearView(dt) {
+    const walking = player?.visible && city.controls.enabled;
+    if (walking) {
+      sight.origin.copy(player.position).y += 0.55;
+      sight.direction.subVectors(city.camera.position, sight.origin).normalize();
+    }
+    for (const v of traffic) {
+      if (!walking && v.opacity === 1) continue;
+      const blocking = walking && sight.intersectsBox(bounds.setFromObject(v.mesh.parent).expandByScalar(0.2));
+      v.opacity = blocking ? Math.max(0.18, v.opacity - dt * 9) : Math.min(1, v.opacity + dt * 6);
+      v.mesh.material = v.opacity === 1 ? v.solid : v.faded;
+      v.faded.opacity = v.opacity;
+    }
+  }
+
   // Droplets accelerate downwards as they fall from the top jet.
   const fountain = scene.getObjectByName(N.FOUNTAIN);
   const DROPS = 24;
@@ -124,6 +149,7 @@ export function addTraffic(city) {
       m.d += m.speed * dt;
       placeMover(m);
     }
+    clearView(dt);
     for (let i = 0; i < DROPS; i++) {
       const a = (2 * Math.PI * i) / 12 + (i >= 12 ? Math.PI / 12 : 0);
       const p = (t * 0.8 + i / DROPS) % 1;

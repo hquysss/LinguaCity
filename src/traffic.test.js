@@ -78,3 +78,24 @@ test('side streets, front boulevard and both approaches connect without crossing
     for (let x = 0; x < 20; x += .1) assert.equal(groundHeight(side * x, 14.55), ROAD);
   }
 });
+
+test('a vehicle between the camera and player fades independently and returns to solid', () => {
+  const scene = new THREE.Scene();
+  const player = new THREE.Group();
+  player.name = 'player';
+  scene.add(player);
+  const camera = new THREE.PerspectiveCamera();
+  let tick;
+  const { vehicles } = addTraffic({ scene, camera, controls: { enabled: true }, onFrame(fn) { tick = fn; } });
+  const bus = vehicles[0].children[0], other = vehicles[2].children[0];
+  player.position.copy(vehicles[0].position);
+  camera.position.copy(player.position).setY(5).z += 8;
+  const original = bus.material;
+  tick(0.1);
+  assert.ok(bus.material.transparent && bus.material.opacity < 1);
+  assert.ok(!other.material.transparent && other.material.opacity === 1);
+  player.visible = false;
+  tick(0.1);
+  tick(0.1);
+  assert.equal(bus.material, original);
+});
