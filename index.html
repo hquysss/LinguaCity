@@ -9,7 +9,7 @@
   <body>
     <main id="welcome">
       <h1><img src="/lingua-city.svg" alt="Lingua City" width="960" height="198" /></h1>
-      <p>Học tiếng Anh qua từng góc phố</p>
+      <p>Tiếng Anh 11 qua từng góc phố</p>
       <div class="melody" aria-hidden="true"><i>♫</i><i>♪</i><i>✦</i><i>✦</i><i>♪</i><i>♫</i></div>
       <button id="start" type="button">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
@@ -92,12 +92,14 @@
         </button>
         <ol id="learn-bar" class="learn" aria-label="Chu trình L.E.A.R.N"></ol>
       </header>
+      <div id="unit-list" aria-label="Bài học Tiếng Anh 11" role="group"></div>
       <div id="panel-tabs" class="tabs" role="tablist">
         <button id="tab-words" type="button" role="tab" aria-controls="pane-words" aria-selected="true">Từ vựng</button>
         <button id="tab-talk" type="button" role="tab" aria-controls="pane-talk" aria-selected="false" tabindex="-1">Hội thoại</button>
         <button id="tab-game" type="button" role="tab" aria-controls="pane-game" aria-selected="false" tabindex="-1">Minigame</button>
       </div>
       <section id="pane-words" role="tabpanel" aria-labelledby="tab-words">
+        <div id="practice"></div>
         <ul id="word-list"></ul>
       </section>
       <section id="pane-talk" role="tabpanel" aria-labelledby="tab-talk" hidden></section>

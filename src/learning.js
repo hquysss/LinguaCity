@@ -42,8 +42,9 @@ function readTable(text, columns) {
   if (missing.length) {
     return { rows: [], error: { line: 1, message: `Dòng tiêu đề thiếu cột: ${missing.join(', ')}. Cần đủ ${columns.length} cột: ${columns.join(', ')}.` } };
   }
+  const unitIndex = names.indexOf('unit');
   const idx = columns.map((c) => names.indexOf(c));
-  return { rows: body.map(({ cells, line }) => ({ line, values: idx.map((i) => (cells[i] ?? '').trim()) })) };
+  return { rows: body.map(({ cells, line }) => ({ line, unit: cells[unitIndex]?.trim(), values: idx.map((i) => (cells[i] ?? '').trim()) })) };
 }
 
 export function parseVocabCsv(text) {
@@ -53,7 +54,7 @@ export function parseVocabCsv(text) {
   if (error) return { places, errors: [error] };
   const seenMeaning = new Map();
   const firstLine = {};
-  for (const { line, values: [placeId, word, ipa, meaning, example] } of rows) {
+  for (const { line, unit, values: [placeId, word, ipa, meaning, example] } of rows) {
     if (!PLACE_IDS.includes(placeId)) {
       errors.push({ line, message: `Mã Địa điểm "${placeId}" không tồn tại. Mã hợp lệ: ${PLACE_IDS.join(', ')}.` });
       continue;
@@ -71,7 +72,7 @@ export function parseVocabCsv(text) {
       continue;
     }
     seenMeaning.set(key, line);
-    (places[placeId] ??= []).push({ word, ipa, meaning, example });
+    (places[placeId] ??= []).push({ word, ipa, meaning, example, ...(unit && { unit: Number(unit) }) });
   }
   for (const [placeId, words] of Object.entries(places)) {
     if (words.length < MIN_WORDS) {
@@ -94,7 +95,7 @@ export function parseDialogueCsv(text) {
   const errors = [];
   const { rows, error } = readTable(text, DIALOGUE_COLUMNS);
   if (error) return { places, errors: [error] };
-  for (const { line, values: [placeId, speaker, sentence, meaning] } of rows) {
+  for (const { line, unit, values: [placeId, speaker, sentence, meaning] } of rows) {
     if (!PLACE_IDS.includes(placeId)) {
       errors.push({ line, message: `Mã Địa điểm "${placeId}" không tồn tại. Mã hợp lệ: ${PLACE_IDS.join(', ')}.` });
       continue;
@@ -104,7 +105,7 @@ export function parseDialogueCsv(text) {
       errors.push({ line, message: `Thiếu nội dung ở cột: ${empty.join(', ')}.` });
       continue;
     }
-    (places[placeId] ??= []).push({ speaker, line: sentence, meaning });
+    (places[placeId] ??= []).push({ speaker, line: sentence, meaning, ...(unit && { unit: Number(unit) }) });
   }
   return { places, errors };
 }

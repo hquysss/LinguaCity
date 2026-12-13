@@ -1,3 +1,4 @@
+import { UNITS } from './units.js';
 import { PLACES, placeFromSearch } from './places.js';
 import { parseDialogueCsv, parseVocabCsv } from './learning.js';
 import { setupMinigame } from './minigame.js';
@@ -83,8 +84,9 @@ for (const place of PLACES) {
   btn.dataset.place = place.id;
   btn.style.setProperty('--place-color', place.color);
   btn.setAttribute('aria-haspopup', 'dialog');
+  const numbers = UNITS.filter(u => u.place === place.id).map(u => u.id);
   btn.innerHTML = `<span class="place-icon" aria-hidden="true">${place.icon}</span>
-    <span class="place-label"><strong lang="en">${place.name}</strong><small>${place.topic}</small></span>`;
+    <span class="place-label"><strong lang="en">${place.name}</strong><small>Unit ${numbers.join(' &amp; ')}<span> · ${place.topic}</span></small></span>`;
   btn.addEventListener('click', () => openPlace(place.id, btn));
   li.append(btn);
   list.append(li);
@@ -139,6 +141,53 @@ function showPanel(id, trigger, words, talk) {
   $('panel-topic').textContent = place.topic;
   renderPanelStar();
   panel.style.setProperty('--place-color', place.color);
+  const units = UNITS.filter(u => u.place === id);
+  const listUnits = $('unit-list');
+  listUnits.innerHTML = units.map(u => {
+    const title = `<span lang="en">Unit ${u.id} · ${esc(u.title)}</span>`;
+    return units.length === 1 ? `<strong>${title}</strong>` : `<button type="button" data-unit="${u.id}">${title}</button>`;
+  }).join('');
+  function selectUnit(unit) {
+    for (const button of listUnits.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', Number(button.dataset.unit) === unit.id);
+    }
+    const matches = row => row.unit === undefined || row.unit === unit.id;
+    renderUnit(id, unit, words.filter(matches), talk.filter(matches));
+  }
+  listUnits.onclick = event => {
+    const button = event.target.closest('button[aria-pressed="false"]');
+    if (button) selectUnit(units.find(u => u.id === Number(button.dataset.unit)));
+  };
+  selectUnit(units[0]);
+  radio.lesson(id);
+  panel.classList.add('open');
+  list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  list.querySelector(`[data-place="${id}"]`).setAttribute('aria-current', 'location');
+  panel.scrollTop = 0;
+  city?.setLearningOpen(true);
+  learnBar.open(id);
+  panel.setAttribute('aria-hidden', 'false');
+  $('panel-close').focus();
+  map.inert = true;
+}
+
+function renderUnit(id, unit, words, talk) {
+  const practice = $('practice');
+  practice.innerHTML = `
+    <strong>${esc(unit.grammar)}</strong>
+    <p lang="en">${esc(unit.question)}</p>
+    <div lang="en">${unit.choices.map((choice, i) =>
+      `<button type="button" data-choice="${i}" aria-pressed="false">${esc(choice)}</button>`).join('')}</div>
+    <p role="status"></p>
+    <p><b>Luyện nói / viết</b> · ${esc(unit.task)}</p>`;
+  practice.onclick = event => {
+    const pick = event.target.closest('button');
+    if (!pick) return;
+    for (const button of practice.querySelectorAll('button')) button.setAttribute('aria-pressed', button === pick);
+    const correct = Number(pick.dataset.choice) === unit.answer;
+    practice.querySelector('[role="status"]').textContent =
+      (correct ? 'Chính xác! ' : 'Đáp án đúng là “' + unit.choices[unit.answer] + '”. ') + unit.why;
+  };
   currentWords = words;
   $('word-list').innerHTML = words.length
     ? words.map((w, i) => `
@@ -155,16 +204,6 @@ function showPanel(id, trigger, words, talk) {
     : '<li class="empty">Địa điểm này chưa có Từ.</li>';
   dialogue.open(talk, words);
   minigame.open(id, words);
-  radio.lesson(id);
-  panel.classList.add('open');
-  list.querySelector('[aria-current]')?.removeAttribute('aria-current');
-  list.querySelector(`[data-place="${id}"]`).setAttribute('aria-current', 'location');
-  panel.scrollTop = 0;
-  city?.setLearningOpen(true);
-  learnBar.open(id);
-  panel.setAttribute('aria-hidden', 'false');
-  $('panel-close').focus();
-  map.inert = true;
 }
 
 function closePanel() {
