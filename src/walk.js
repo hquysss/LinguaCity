@@ -220,9 +220,9 @@ export function setupWalk(city, { open, isPaused, chime }) {
       player.position.y = groundHeight(next.x, next.z);
       player.rotation.y = Math.atan2(dx, dz);
     }
-    const lastStep = Math.floor(phase / Math.PI);
+    const lastStep = Math.floor(phase / Math.PI + 0.5);
     phase += Math.min(traveled * 7, dt * 13);
-    const contact = Math.floor(phase / Math.PI) !== lastStep;
+    const contact = Math.floor(phase / Math.PI + 0.5) !== lastStep;
     if (contact) chime('step');
     trail(dt, contact, player.position);
     stride = THREE.MathUtils.damp(stride, traveled > 0.0001 ? 1 : 0, 16, dt);

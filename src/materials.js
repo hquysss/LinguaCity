@@ -145,3 +145,28 @@ export function waterMaterial() {
 }
 /** Advance the ripples; call once per frame. */
 export const tickWater = (dt) => { WATER_TIME.value += dt; };
+
+// Matte paper and cloth. Grain follows each piece through animation and instancing.
+// Use two projections to keep the fibres visible around the sides as well.
+export function fibre(scale, strength) {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.fibreNoise = { value: grain };
+    shader.uniforms.fibreSettings = { value: new THREE.Vector2(scale, strength) };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 fibrePos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfibrePos = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 fibrePos;
+        uniform sampler2D fibreNoise;
+        uniform vec2 fibreSettings;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 p = fibrePos * (fibreSettings.x / 64.0);
+        float fuzz = texture2D(fibreNoise, p.xy + p.z * vec2(.49,.74)).r;
+        float streak = texture2D(fibreNoise, vec2(p.x - p.z, p.y + .62*p.z) * vec2(.28,.91)).r;
+        float dye = texture2D(fibreNoise, (p.xy + p.z * .5) * .081).r;
+        diffuseColor.rgb *= 1.0 + fibreSettings.y * (fuzz + .52*streak + .27*dye - .895);`);
+  };
+  return material;
+}

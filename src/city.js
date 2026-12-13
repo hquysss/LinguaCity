@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { buildStreets, PAVEMENT as PLOT } from './streets.js';
+import { crown, trunk, shrub, paper } from './foliage.js';
 import { addSky, daylight } from './sky.js';
 import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
@@ -31,7 +32,7 @@ const FOUNTAIN_Z = -1; // fountain towards the back of the island, sign and gate
 // --- Palette: soft, paint-like model colours
 const C = {
   trim: '#fcf6e9', stone: '#c3c7c8', wood: '#6e4d36', glass: '#719ad1', roofTile: '#bf5139',
-  iron: '#3e4441', plinth: '#bc8958', trunk: '#745035',
+  iron: '#3e4441', plinth: '#bc8958',
 };
 
 // --- Graphics quality: low (static shadows, no AO), medium, high. Saved per browser; ?quality= overrides.
@@ -70,24 +71,6 @@ const merge = (list) => mergeGeometries(list.map(flat));
 const parts = (...groups) => mergeGeometries(groups.map((g) => (Array.isArray(g) ? merge(g) : flat(g))), true);
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
-// Foliage: several lumpy spheres merged into one cluster.
-function cluster(blobs, detail = 1) {
-  const g = merge(blobs.map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, detail).translate(x, y, z)));
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const k = 1 + 0.07 * Math.sin(x * 7.1 + y * 3.3) * Math.cos(z * 6.7 - y * 2.1);
-    p.setXYZ(i, x * k, y * k, z * k);
-  }
-  g.deleteAttribute('normal');
-  g.deleteAttribute('uv');
-  const smooth = mergeVertices(g); // shared vertices → soft, rounded clumps instead of facets
-  smooth.computeVertexNormals();
-  return smooth;
-}
-const CROWN = cluster([[0, 0.15, 0, 0.82], [0.58, -0.15, 0.22, 0.6], [-0.55, -0.1, 0.28, 0.62], [0.08, -0.2, -0.58, 0.62], [-0.25, 0.62, -0.12, 0.58], [0.35, 0.5, 0.35, 0.5]]);
-const TRUNK = new THREE.CylinderGeometry(0.65, 1, 1, 7);
-const BUSH = cluster([[0, 0.28, 0, 0.4], [0.36, 0.2, 0.1, 0.3], [-0.33, 0.22, 0.06, 0.32], [0.05, 0.2, -0.3, 0.3]]);
 const BLOSSOM = merge(Array.from({ length: 5 }, (_, i) =>
   new THREE.OctahedronGeometry(0.061).scale(0.74, 1, 0.62).translate(0, 0.061, 0).rotateZ(i * Math.PI * 0.4).rotateX(-0.64)));
 const ROCK = new THREE.IcosahedronGeometry(1, 0);
@@ -512,7 +495,7 @@ function buildPark(place) {
         1.3, 1.3, 1.3, k * 0.44, pick(FLOWERS, i + k)]);
     }
   }
-  g.add(instanced(BUSH, FOLIAGE(), bushes, 'park-bushes'));
+  g.add(instanced(shrub, paper, bushes, 'park-bushes'));
   g.add(instanced(BLOSSOM, matte('#ffffff'), flowers, 'flowers'));
   g.add(instanced(ROCK, matte('#ffdb53'), flowers.map(([x, y, z]) => [x, y + 0.02, z + 0.024, 0.054, 0.054, 0.054]), 'pollen'));
   g.add(instanced(BENCH, [wood, iron], [-1, 1].map(d => [d * 2.34, TOP, 2.85, 1.46, 1.22, 1.32, -d * 0.85]), 'benches'));
@@ -562,20 +545,26 @@ function buildScenery(root) {
       [8.32, 9.6, 2.68, 3.35]]) lawns.push([d * x, PLOT, z, w, 0.09, l]);
   }
   root.add(instanced(rbox(1, 1, 1, 0.08), matte('#97be4c',{vary:0.15, bump:0.8}), lawns, 'lawns'));
-  root.add(instanced(TRUNK, matte(C.trunk), spots.map(([x, z, s]) => [x, PLOT+0.85 * s, z, 0.19 * s, 1.7 * s, 0.19 * s]), N.TREE_TRUNKS));
-  root.add(instanced(CROWN, FOLIAGE(), spots.map(([x, z, s], i) =>
-    [x, PLOT+2 * s, z, s, s * (1.12 + 0.26 * rnd(i)), s, rnd(i + 50) * 6.28, pick(GREENS, i + 7)]), N.TREES));
+  const trees = spots.map(([x, z, s], i) => [
+    x, PLOT, z, s * (0.83 + 0.24 * rnd(i + 6)), s * (0.91 + 0.19 * rnd(i)), s,
+    -Math.sign(x) * (0.08 + 0.4 * rnd(i + 50)),
+  ]);
+  root.add(instanced(trunk, paper, trees.map(t => [...t, '#815039']), N.TREE_TRUNKS));
+  root.add(instanced(crown, paper, trees.map((t, i) => [...t, pick(GREENS, i + 7)]), N.TREES));
 
   // Bushes with flowers at each building's front corners and under the groves.
   const bushes = [], flowers = [];
   const bush = (x, y0, z, s, i) => {
-    bushes.push([x, y0, z, s, s * (0.8 + 0.3 * rnd(i)), s, rnd(i) * 6.28, pick(BUSH_GREENS, i)]);
+    bushes.push([x, y0, z, s, s * (0.8 + 0.3 * rnd(i)), s, rnd(i) - 0.5, pick(BUSH_GREENS, i)]);
     for (let k = 0; k < 4; k++) {
       const a = rnd(i * 7 + k) * 6.28, r = 0.45 * s + 0.15 * rnd(i + k);
       flowers.push([x + Math.cos(a) * r, y0 + 0.06, z + Math.sin(a) * r, 1, 1, 1, 0, pick(FLOWERS, i * 3 + k)]);
     }
   };
   let bi = 0;
+  for (const [x, z, size] of spots) {
+    bush(x + Math.sign(x) * size * 0.33, PLOT, z + size * 0.25, size * 0.56, bi++);
+  }
   for (const p of buildingsOnly) {
     const s = STYLE[p.id];
     for (const side of [-1, 1]) bush(p.pos.x + side * (s.w / 2 + 0.6), PLOT, p.pos.z + s.d / 2 - 0.4, 0.7, bi++);
@@ -587,7 +576,7 @@ function buildScenery(root) {
       bush(d * x, PLOT, z, 0.84 + rnd(bi) * 0.63, bi++);
     }
   }
-  root.add(instanced(BUSH, FOLIAGE(), bushes, 'bushes'));
+  root.add(instanced(shrub, paper, bushes, 'bushes'));
   root.add(instanced(BLOSSOM, matte('#ffffff', { vary: 0.08, bump: 0.3, rough: 0.8 }), flowers, 'flowers'));
 
   // Street furniture: library bench, cafe terrace (parasol table, two chairs) and chalkboard.
@@ -656,10 +645,9 @@ function buildScenery(root) {
 }
 const SKY_BACK = ['#729bc9', '#98bad6', '#8eaac9', '#7299c0'];
 const SKY_FRONT = ['#7f98b2', '#8e9aa6', '#6f8aa6', '#9aa7b3', '#86a0b8'];
-const GREENS = ['#428945', '#82b337', '#186744', '#a5c247', '#548d36'];
-const BUSH_GREENS = ['#387e39', '#4a9140', '#2e703c'];
+const GREENS = ['#639d50', '#abbd49', '#238364', '#c4ce52', '#498e55'];
+const BUSH_GREENS = ['#428949', '#79a944', '#33795b'];
 const FLOWERS = ['#e76e85', '#fff0d2', '#af70c1', '#efb83f', '#f49363'];
-const FOLIAGE = () => matte('#ffffff', { vary: 0.16, bump: 1.4, scale: 4, rough: 0.92 });
 
 // Smallest distance along `dir` from `target` at which every corner is on screen (with a small margin),
 // inside the free area: NDC x > free.x0 (menu on the left), y > free.y0 (menu strip at the bottom).
