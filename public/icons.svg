@@ -15,4 +15,7 @@
   <path id="bookmark" d="M5 20V5q0-2 2-2h10q2 0 2 2v15l-7-4Z"/>
   <path id="mix" d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 4-3h3m-3-3 3 3-3 3"/>
   <path id="keyboard" d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Zm2 4h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/>
+  <path id="moon" d="M20.9 13.6A9 9 0 0 1 10.4 3.1 9 9 0 1 0 20.9 13.6ZM17 2v6m-3-3h6"/>
+  <path id="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20m0-16-1.5 1.5m-13 13L4 20"/>
+  <path id="expand" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
 </svg>

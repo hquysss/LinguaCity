@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { availableRoundModes, isCorrect, markWords, parseDialogueCsv, parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
+import { levelFor, availableRoundModes, isCorrect, markWords, parseDialogueCsv, parseVocabCsv, makeRound, scoreRound, recordRound, resetProgress, markLearnStep, learnSteps } from './learning.js';
 import { PLACES } from './places.js';
 
 const HEADER = 'dia_diem,tu,phien_am,nghia,cau_vi_du';
@@ -264,4 +264,18 @@ test('markWords marks whole Words in any case, longest first', () => {
     ['Check the ', undefined], ['Expiry Date', 'expiry date'], [', then open the ', undefined], ['pen', 'pen'], ['.', undefined],
   ]);
   assert.deepEqual(markWords('No words here.', []), [{ text: 'No words here.' }]);
+});
+
+test('completed rounds add XP independently of stars, including old saves', () => {
+  const old = { stars: ['park'] };
+  const first = recordRound(old, 'park', { correct: 4, star: true });
+  assert.equal(first.xp, 40);
+  assert.equal(levelFor(first.xp), 1);
+  const next = recordRound(first, 'park', { correct: 1, star: false });
+  assert.equal(next.xp, 50);
+  assert.equal(levelFor(next.xp), 2);
+  assert.deepEqual(next.stars, ['park']);
+  assert.equal(recordRound(next, 'cafe', { correct: 0, star: false }).xp, 50);
+  assert.equal(levelFor(recordRound(next, 'park', { correct: 5, star: true }).xp), 3);
+  assert.equal(resetProgress().xp, 0);
 });

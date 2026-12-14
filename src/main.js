@@ -1,3 +1,7 @@
+import './adventure.css';
+import { setupSpeech } from './speech.js';
+import { setupRooms } from './rooms.js';
+import { showLevel } from './buddy.js';
 import { revealText } from './effects.js';
 import { renderWords, renderGrammar } from './lesson.js';
 import { UNITS } from './units.js';
@@ -24,57 +28,7 @@ let linkedPlace = placeFromSearch(location.search);
 let lastTrigger = null;
 let currentPlaceId = null;
 
-// --- Speech: only en-* voices; speaker buttons stay hidden without one.
-// A second English voice (if any) reads the other role in a dialogue; else the same voice, a little higher.
-let enVoice = null, otherVoice = null;
-function pickVoice() {
-  const voices = speechSynthesis.getVoices();
-  enVoice = voices.find((v) => v.lang === 'en-US') ?? voices.find((v) => v.lang.startsWith('en')) ?? null;
-  otherVoice = voices.find((v) => v !== enVoice && v.lang === enVoice?.lang)
-    ?? voices.find((v) => v !== enVoice && v.lang.startsWith('en')) ?? null;
-  document.body.classList.toggle('has-voice', !!enVoice);
-}
-if ('speechSynthesis' in window) {
-  pickVoice();
-  speechSynthesis.addEventListener('voiceschanged', pickVoice);
-}
-function utterance(text, role = 0) {
-  const u = new SpeechSynthesisUtterance(text);
-  u.voice = role && otherVoice ? otherVoice : enVoice;
-  u.lang = u.voice.lang;
-  if (role && !otherVoice) u.pitch = 1.25;
-  return u;
-}
-function speak(text, role = 0, button) {
-  speakAll([{ text, voice: role }], null, button);
-}
-// Read lines one after another; onLine(i) as line i starts, onLine(-1) when done or stopped.
-let queueSeq = 0;
-function speakAll(items, onLine, button) {
-  const seq = ++queueSeq;
-  speechSynthesis.cancel();
-  panel.querySelector('.speak.active')?.classList.remove('active');
-  button?.classList.add('active');
-  radio.setSpeaking(true);
-  items.forEach(({ text, voice }, i) => {
-    const u = utterance(text, voice);
-    u.onstart = () => seq === queueSeq && onLine?.(i);
-    if (i === items.length - 1) u.onend = u.onerror = () => {
-      if (seq !== queueSeq) return;
-      button?.classList.remove('active');
-      radio.setSpeaking(false);
-      onLine?.(-1);
-    };
-    speechSynthesis.speak(u);
-  });
-}
-function stopSpeaking() {
-  queueSeq++;
-  window.speechSynthesis?.cancel();
-  panel.querySelector('.speak.active')?.classList.remove('active');
-  radio.setSpeaking(false);
-  dialogue.stop();
-}
+const { say, sayAll, stopSpeaking } = setupSpeech(radio.setSpeaking);
 
 // --- Menu
 const list = $('place-list');
@@ -105,14 +59,16 @@ list.addEventListener('keydown', (e) => {
 // --- Learning panel
 const minigame = setupMinigame({
   chime: radio.chime,
-  say: (text) => enVoice && speak(text, 0, $('pane-game').querySelector('.speak')),
+  say,
   stopSpeaking,
   isPanelOpen,
 });
-const say = (text, role, button) => enVoice && speak(text, role, button);
+const prepareRoom = setupRooms({ say, stopSpeaking, setLighting: night => city?.setNight(night) });
+showLevel();
+document.addEventListener('progresschange', showLevel);
 const dialogue = setupDialogue({
   say,
-  sayAll: (items, onLine) => enVoice && speakAll(items, onLine),
+  sayAll,
   stopSpeaking,
 });
 const learnBar = setupLearnBar({ isPanelOpen });
@@ -137,6 +93,7 @@ async function openPlace(id, trigger = null) {
 function showPanel(id, trigger, words, talk) {
   const place = PLACES.find((p) => p.id === id);
   currentPlaceId = id;
+  prepareRoom(id);
   lastTrigger = trigger;
   $('landmark').setAttribute('href', `${import.meta.env.BASE_URL}lesson.svg#${id}`);
   $('panel-name').textContent = place.name;
@@ -214,7 +171,7 @@ panel.addEventListener('keydown', (e) => {
 
 $('panel-close').addEventListener('click', closePanel);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !radio.isOpen()) closePanel();
+  if (e.key === 'Escape' && !$('room').open && !radio.isOpen()) closePanel();
 });
 
 // --- Load vocabulary and dialogues (both CSV files the team edits)

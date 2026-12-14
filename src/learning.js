@@ -216,13 +216,20 @@ export function scoreRound(round, picks) {
   return { correct, star: correct >= STAR_THRESHOLD };
 }
 
-// Progress is plain data: { stars: placeId[] }. Storage I/O lives outside the engine.
-export const resetProgress = () => ({ stars: [] });
+// Stars are permanent per place. Each completed round also contributes XP.
+export const XP_PER_ANSWER = 10;
+export const XP_PER_LEVEL = 50;
+export const levelFor = xp => Math.floor(xp / XP_PER_LEVEL) + 1;
+export const resetProgress = () => ({ stars: [], xp: 0 });
 
 /** Add a Star when the Round earned one; a Star is never removed. Returns new progress. */
 export function recordRound(progress, placeId, result) {
-  if (!result.star || progress.stars.includes(placeId)) return progress;
-  return { ...progress, stars: [...progress.stars, placeId] };
+  const addStar = result.star && !progress.stars.includes(placeId);
+  return {
+    ...progress,
+    stars: addStar ? [...progress.stars, placeId] : progress.stars,
+    xp: (progress.xp ?? 0) + result.correct * XP_PER_ANSWER,
+  };
 }
 
 // --- L.E.A.R.N steps. Learn state is plain data { [placeId]: stepId[] } for Locate/Explore/Apply;

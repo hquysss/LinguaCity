@@ -132,3 +132,38 @@ export function addSky(scene, depth) {
   tick(0);
   return tick;
 }
+
+// Screen-space background like daylight(), so the moon stays visible during a walk.
+export function moonlight(aspect, texture = new THREE.CanvasTexture(document.createElement('canvas'))) {
+  const canvas = texture.image;
+  const w = canvas.width = 1280, h = canvas.height = 960;
+  const ctx = canvas.getContext('2d');
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  ['#101639', '#293a80', '#8367a8', '#253978'].forEach((color, i) => sky.addColorStop(i / 3, color));
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  const ratio = w / h / aspect;
+  for (let i = 1; i < 270; i++) {
+    const x = w * ((i * .618034) % 1), y = h * ((i * .32917) % 1);
+    const r = i % 9 ? 1.4 : 3;
+    ctx.fillStyle = i % 3 ? '#fffde8bb' : '#cfe5ff';
+    const dx = Math.min(1.8, ratio), dy = dx / ratio;
+    ctx.fillRect(x - r * dx, y - dy, 2 * r * dx, 2 * dy);
+    ctx.fillRect(x - dx, y - r * dy, 2 * dx, 2 * r * dy);
+  }
+  // The background stretches to fill the viewport. Keep the moon round in portrait too.
+  ctx.translate(w * (aspect < 1 ? .17 : .32), h * .126);
+  ctx.scale(Math.min(1.65, ratio), Math.min(1.65 / ratio, 1));
+  const halo = ctx.createRadialGradient(0, 0, 20, 0, 0, 118);
+  halo.addColorStop(0, '#fff2bb99');
+  halo.addColorStop(1, '#fff6dd00');
+  ctx.fillStyle = halo;
+  ctx.fillRect(-120, -120, 240, 240);
+  ctx.beginPath();
+  ctx.arc(0, 0, 35, 0, 2 * Math.PI);
+  ctx.fillStyle = '#fff8cc';
+  ctx.fill();
+  texture.needsUpdate = true;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
