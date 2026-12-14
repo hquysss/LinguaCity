@@ -2,6 +2,8 @@ import { $, esc, icon } from './dom.js';
 import { celebrate, revealText } from './effects.js';
 import { markWords } from './learning.js';
 
+const illustrations = import.meta.glob('./vocab/*.webp', { eager: true, import: 'default', query: '?url' });
+
 // Remembered words are self-assessments, separate from Stars earned in a Round.
 const remembered = new Set();
 const storageKey = 'lingua-city.words';
@@ -28,6 +30,7 @@ export function renderWords(unit, words, { say, stopSpeaking, chime }) {
         <button type="button" id="toggle-meaning"></button>
       </div>
       <div class="word-detail" aria-live="polite" aria-atomic="true">
+        <img id="word-image" width="144" height="144" alt="" hidden>
         <div class="word-line">
           <h3 lang="en" id="word"></h3>
           <button type="button" class="speak" data-what="word" aria-label="Nghe từ">${icon('sound')}</button>
@@ -89,6 +92,11 @@ export function renderWords(unit, words, { say, stopSpeaking, chime }) {
     const w = words[index];
     $('word-position').textContent = `Từ ${index + 1} / ${words.length}`;
     $('word').textContent = w.word;
+    const image = $('word-image');
+    const key = w.word.toLowerCase().replace(/\s+/g, '-');
+    const src = illustrations[`./vocab/${key}.webp`];
+    image.hidden = !src;
+    if (src) image.src = src;
     $('ipa').textContent = w.ipa;
     $('example').innerHTML = markWords(w.example, [w]).map(part =>
       part.word ? `<mark>${esc(part.text)}</mark>` : esc(part.text)).join('');

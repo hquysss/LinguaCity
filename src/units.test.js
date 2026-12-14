@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { UNITS } from './units.js';
 import { PLACES } from './places.js';
 import { availableRoundModes, markWords, parseDialogueCsv, parseVocabCsv } from './learning.js';
@@ -21,6 +21,8 @@ test('Grade 11 lessons cover all ten units and every QR destination', () => {
       assert.equal(new Set(lines.map(l => l.speaker)).size, 2);
       assert.deepEqual(availableRoundModes(vocab), ['mixed', 'listen', 'fill', 'spell']);
       for (const w of vocab) {
+        const image = w.word.toLowerCase().replace(/\s+/g, '-');
+        assert.ok(existsSync(new URL(`./vocab/${image}.webp`, import.meta.url)), w.word);
         assert.match(w.ipa, /^\/.+\/$/);
         assert.ok(markWords(w.example, [w]).some(p => p.word), w.word);
       }
