@@ -84,8 +84,5 @@ export function setupDialogue({ say, sayAll, stopSpeaking }) {
           </li>`).join('')}
         </ol>`;
     },
-    stop() {
-      playing(-1);
-    },
   };
 }

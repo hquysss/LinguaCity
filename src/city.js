@@ -9,11 +9,11 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { buildStreets, PAVEMENT as PLOT } from './streets.js';
 import { crown, trunk, shrub, paper } from './foliage.js';
-import { addSky, daylight } from './sky.js';
+import { addSky, daylight, moonlight } from './sky.js';
 import { addExhibition } from './exhibition.js';
 import { PLACES, MAP, RING } from './places.js';
 import * as N from './names.js';
-import { matte, MatteMaterial, waterMaterial, tickWater } from './materials.js';
+import { bakeStreetLights, matte, MatteMaterial, waterMaterial, tickWater } from './materials.js';
 import { prefersReducedMotion } from './dom.js';
 
 // Per-Place block shape. w/d/h = width, depth, height of the main body; it faces +z (the default camera).
@@ -28,6 +28,11 @@ const STYLE = {
 };
 const PARK_R = RING.r0; // Green Park: the round island inside the ring road
 const FOUNTAIN_Z = -1; // fountain towards the back of the island, sign and gate at the front
+
+// Shared by the doors and windows of the five buildings.
+function windowGlass() {
+  return matte(C.glass, { rough: 0.3, vary: 0.02, bump: 0, emissive: '#ffb445', emissiveIntensity: 0 });
+}
 
 // --- Palette: soft, paint-like model colours
 const C = {
@@ -276,7 +281,7 @@ function buildPlace(place) {
   const trim = matte(C.trim, { vary: 0.03, bump: 0.2 });
   const stone = matte(C.stone, { vary: 0.08, bump: 0.7, scale: 5 });
   const wood = matte(C.wood, { pattern: 'planks', vary: 0.1 });
-  const glass = matte(C.glass, { rough: 0.3, vary: 0.02, bump: 0 }); // glossy enough to catch the sky
+  const glass = windowGlass(); // glossy enough to catch the sky
   const front = s.d / 2;
 
   // Body on a stone base course, corner pilasters, cornice and string courses between floors.
@@ -627,9 +632,13 @@ function buildScenery(root) {
       lamps.push([d * x, PLOT, z, 1.32, 1.22, 1.32]);
     }
   }
-  const lantern = matte('#fff7cd', { rough: 0.5, vary: 0, bump: 0, emissive: '#ffc36e', emissiveIntensity: 1.65 });
+  const lantern = matte('#fff7cd', { rough: 0.5, vary: 0, bump: 0, emissive: '#ffcf65', emissiveIntensity: 0 });
   root.add(instanced(LAMP, [iron, lantern], lamps, 'lamps'));
-  root.add(lightHalos(lamps.flatMap(([x, y, z]) => [x, y + 2.45 * 1.22, z]), '#ffb450', 2.05, 0.62));
+  const illuminate = bakeStreetLights(lamps);
+  // PointsMaterial scales by half the viewport height, without the camera's FOV.
+  const halos = lightHalos(lamps.flatMap(([x, y, z, , sy]) => [x, y + 2.435 * sy, z]), '#ffb134', 12.8, .9);
+  halos.name = 'street-halos';
+  root.add(halos);
 
   // Skyline backdrop: flat cardboard towers in blues and greys along the back edge, windows on the front row.
   const towers = [], windows = [];
@@ -647,7 +656,13 @@ function buildScenery(root) {
     }
   }
   root.add(instanced(BOX, matte('#ffffff', { vary: 0.05, bump: 0.2, scale: 3 }), towers, 'skyline'));
-  root.add(instanced(BOX, matte('#e6ecef', { vary: 0.04, bump: 0.1 }), windows, 'skyline-windows'));
+  root.add(instanced(BOX, matte('#e6ecef', { vary: 0.04, bump: 0.1, emissive: '#ffc777', emissiveIntensity: 0 }), windows, 'skyline-windows'));
+
+  return night => {
+    illuminate(night);
+    lantern.emissiveIntensity = night ? 5 : 0;
+    halos.visible = night;
+  };
 }
 const SKY_BACK = ['#729bc9', '#98bad6', '#8eaac9', '#7299c0'];
 const SKY_FRONT = ['#7f98b2', '#8e9aa6', '#6f8aa6', '#9aa7b3', '#86a0b8'];
@@ -692,12 +707,15 @@ export function createCity(container) {
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = daylight();
+  const daySky = daylight();
+  let nightSky;
+  scene.background = daySky;
 
   // Low quality uses a constant fill instead of baking the studio and
   // sampling its reflections per pixel, especially costly on mobile GPUs.
+  const fill = new THREE.AmbientLight(0xffffff, 1.35);
   if (quality === 'low') {
-    scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+    scene.add(fill);
   } else {
     const room = new RoomEnvironment();
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -706,7 +724,8 @@ export function createCity(container) {
     room.dispose();
     pmrem.dispose();
   }
-  scene.add(new THREE.HemisphereLight('#e0efff', '#a6af9f', 0.32));
+  const ambient = new THREE.HemisphereLight('#e0efff', '#a6af9f', 0.32);
+  scene.add(ambient);
   const sun = new THREE.DirectionalLight('#fff1dc', 2.8);
   sun.position.set(-28, 21, 10);
   if (Q.shadows) {
@@ -722,7 +741,7 @@ export function createCity(container) {
   }
   scene.add(sun);
 
-  buildScenery(scene);
+  const setStreetLights = buildScenery(scene);
   batchScenery(scene);
   const buildings = new Map();
   for (const place of PLACES) {
@@ -745,7 +764,27 @@ export function createCity(container) {
 
   // The floating decorations stay out of the cached shadow map and building hit tests.
   const tickSigns = addExhibition(scene, MAP.depth, lightHalos);
-  const tickSky = addSky(scene, MAP.depth);
+  const skyGroup = new THREE.Group();
+  scene.add(skyGroup);
+  const tickSky = addSky(skyGroup, MAP.depth);
+  const skyline = scene.getObjectByName('skyline-windows').material;
+
+  function setNight(night) {
+    if (night) nightSky ??= moonlight(container.clientWidth / container.clientHeight);
+    scene.background = night ? nightSky : daySky;
+    skyGroup.visible = !night;
+    sun.color.set(night ? '#92baff' : '#fff1dc');
+    sun.intensity = night ? 1.15 : 2.8;
+    ambient.color.set(night ? '#a7baff' : '#e0efff');
+    ambient.groundColor.set(night ? '#7761a4' : '#a6af9f');
+    fill.color.set(night ? '#819dee' : '#ffffff');
+    fill.intensity = night ? .75 : 1.35;
+    scene.environmentIntensity = night ? .095 : .42;
+    windowGlass().emissiveIntensity = night ? 1.45 : 0;
+    skyline.emissiveIntensity = night ? .65 : 0;
+    setStreetLights(night);
+  }
+  setNight(document.body.classList.contains('night'));
 
   const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 400);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -829,10 +868,13 @@ export function createCity(container) {
     renderer.domElement.style.height = h + 'px';
     sizeTargets();
   }
+  let needsFraming = false;
   function resize() {
     sizeBuffers();
+    if (nightSky) moonlight(container.clientWidth / container.clientHeight, nightSky);
     measureMenu();
     Object.assign(inset, targetInset);
+    needsFraming = true;
     applyOffset();
   }
   function easeOffset(dt) {
@@ -853,11 +895,20 @@ export function createCity(container) {
   corners.push(new THREE.Vector3(0, 16.9, -MAP.depth / 2 - 2), new THREE.Vector3(0, -2, MAP.depth / 2 + 2));
   const target = new THREE.Vector3(0, 3.15, 0);
   const dir = new THREE.Vector3(0, 0.5, 0.92).normalize();
-  const free = { x0: -1 + (2 * inset.left) / container.clientWidth, y0: -1 + (2 * inset.bottom) / container.clientHeight };
-  const dist = fitDistance(camera, target, dir, corners, free);
+  // Preserve the user's orbit and relative zoom on rotation. Wait for a flight or
+  // a walk to return to the overview before reframing the board.
+  let overviewDistance;
+  function frameOverview() {
+    const zoom = overviewDistance ? camera.position.distanceTo(target) / overviewDistance : 1;
+    const direction = overviewDistance ? camera.position.clone().sub(target).normalize() : dir;
+    const free = { x0: -1 + (2 * inset.left) / container.clientWidth, y0: -1 + (2 * inset.bottom) / container.clientHeight };
+    overviewDistance = fitDistance(camera, target, direction, corners, free);
+    controls.maxDistance = overviewDistance * 1.3;
+    camera.position.copy(target).addScaledVector(direction, overviewDistance * zoom);
+    needsFraming = false;
+  }
   controls.target.copy(target);
-  controls.maxDistance = dist * 1.3;
-  camera.position.copy(target).addScaledVector(dir, dist);
+  frameOverview();
   controls.update();
   addEventListener('resize', resize);
   new ResizeObserver(measureMenu).observe(menu);
@@ -895,11 +946,12 @@ export function createCity(container) {
       framesSinceShadow = 0;
     }
     // The flight can get closer to an entrance than the normal orbit limits.
+    if (needsFraming && controls.enabled && controls.target.distanceToSquared(target) < 1e-6) frameOverview();
     if (controls.enabled) controls.update();
     if (!reducedMotion.matches) {
       skyTime += dt;
       tickSigns(skyTime);
-      tickSky(skyTime);
+      if (skyGroup.visible) tickSky(skyTime);
     }
     for (const fn of ticks) fn(dt);
     draw();
@@ -907,7 +959,7 @@ export function createCity(container) {
   renderer.setAnimationLoop(renderFrame);
 
   return {
-    scene, camera, renderer, controls, buildings, quality,
+    scene, camera, renderer, controls, buildings, quality, setNight,
     setPlaceGlow(id) {
       const sign = buildings.get(id)?.getObjectByName(N.SIGN) ?? null;
       if (sign === glowingSign) return;

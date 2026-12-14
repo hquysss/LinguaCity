@@ -1,7 +1,8 @@
 // Panel tabs, Minigame and Star menu.
+import { owl, reward } from './buddy.js';
 import { celebrate } from './effects.js';
 import { PLACES } from './places.js';
-import { availableRoundModes, isCorrect, makeRound, scoreRound, recordRound, resetProgress, ROUND_SIZE, STAR_THRESHOLD } from './learning.js';
+import { levelFor, XP_PER_ANSWER, XP_PER_LEVEL, availableRoundModes, isCorrect, makeRound, scoreRound, recordRound, resetProgress, ROUND_SIZE, STAR_THRESHOLD } from './learning.js';
 import { getProgress, setProgress } from './progress.js';
 import { $, esc, icon } from './dom.js';
 
@@ -85,7 +86,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
     pane.innerHTML = `
       <h3 tabindex="-1">Chọn kiểu chơi</h3>
       ${modes.length ? `
-        <p class="game-intro">${ROUND_SIZE} câu mỗi lượt · Đúng ${STAR_THRESHOLD}/${ROUND_SIZE} để nhận Sao</p>
+        <p class="game-intro">${ROUND_SIZE} câu mỗi lượt · Đúng ${STAR_THRESHOLD}/${ROUND_SIZE} để nhận Sao<br>+${XP_PER_ANSWER} XP mỗi câu đúng · ${XP_PER_LEVEL} XP lên một cấp</p>
         <ul class="game-modes">${modes.map((id) => `
           <li><button type="button" data-mode="${id}">
             <span class="game-mode-icon" aria-hidden="true">${icon(MODES[id].icon)}</span>
@@ -97,13 +98,31 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
       : '<p class="empty">Địa điểm này chưa đủ Từ để chơi.</p>'}`;
   }
 
+  function listenControls() {
+    return `<button type="button" class="speak" data-act="replay">${icon('sound')} Nghe lại</button>
+      <button type="button" class="speak" data-act="slow">Nghe chậm</button>
+      <small role="status" class="audio-warning"></small>`;
+  }
+
+  function playWord(slow = false) {
+    const prompt = pane.querySelector('.game-prompt');
+    const button = prompt.querySelector(slow ? '[data-act="slow"]' : '[data-act="replay"]');
+    const warning = prompt.querySelector('.audio-warning');
+    warning.textContent = '';
+    prompt.classList.remove('no-audio');
+    say(round[index].word.word, 0, button, slow ? .8 : 1, () => {
+      prompt.classList.add('no-audio');
+      warning.textContent = 'Không phát được âm thanh. Bạn có thể đọc gợi ý hoặc thử nghe lại.';
+    });
+  }
+
   function renderQuestion() {
     const q = round[index];
     if (q.type === 'spell') return renderSpell(q);
     const prompt = q.type === 'listen'
       ? `<h3 tabindex="-1"><span class="listen-label">Nghe từ và chọn nghĩa</span><span class="read-label">Đọc từ và chọn nghĩa</span></h3>
          <div class="q-listen"><strong class="listen-text" lang="en">${esc(q.word.word)}</strong>
-           <button type="button" class="speak" data-act="replay"><span aria-hidden="true">♪</span> Nghe từ</button></div>`
+           ${listenControls()}</div>`
       : `<h3 tabindex="-1">Điền từ vào chỗ trống</h3>
          <p class="q-sentence" lang="en">${esc(q.sentence).replaceAll('____', '<span class="game-blank">____</span>')}</p>`;
     pane.innerHTML = `
@@ -115,7 +134,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
       </ol>
       <p class="feedback" role="status"></p>`;
     focusScreen();
-    if (q.type === 'listen') say(q.word.word);
+    if (q.type === 'listen') playWord();
   }
 
   function progressHead() {
@@ -135,7 +154,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
       <div class="game-prompt">
         <h3 tabindex="-1"><span class="listen-label">Nghe và gõ lại từ</span><span class="read-label">Đọc nghĩa và gõ từ tiếng Anh</span></h3>
         <div class="q-listen">
-          <button type="button" class="speak" data-act="replay"><span aria-hidden="true">♪</span> Nghe lại</button>
+          ${listenControls()}
           <span class="read-label q-ipa">${esc(q.word.ipa)}</span>
         </div>
         <p class="q-hint">Nghĩa: <strong>${esc(q.word.meaning)}</strong> · ${letterHint(q.word.word)}<span class="read-label"> · bắt đầu bằng chữ <strong lang="en">${esc(q.word.word[0])}</strong></span></p>
@@ -148,7 +167,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
       <button type="button" class="game-skip" data-act="skip">Bỏ qua và xem đáp án</button>
       <p class="feedback" role="status"></p>`;
     focusScreen($('spell-input'));
-    say(q.word.word);
+    playWord();
   }
 
   function answer(pick) {
@@ -173,7 +192,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
     }
     const feedback = pane.querySelector('.feedback');
     feedback.classList.add(right ? 'ok' : 'bad');
-    feedback.innerHTML = `<strong>${right ? '✓ Đúng rồi!' : '✕ Chưa đúng'}</strong><br>${revealAnswer(q)}`;
+    feedback.innerHTML = `${owl(right ? 'happy' : 'oops')}<strong>${right ? '✓ Đúng rồi!' : '✕ Chưa đúng'}</strong><br>${revealAnswer(q)}`;
     const next = document.createElement('button');
     next.type = 'button';
     next.className = 'primary game-next';
@@ -190,8 +209,10 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
     const progress = getProgress();
     const hadStar = progress.stars.includes(placeId);
     const earnedStar = result.star && !hadStar;
-    chime(earnedStar ? 'star' : 'finish');
-    setProgress(recordRound(progress, placeId, result));
+    const next = recordRound(progress, placeId, result);
+    const levelUp = levelFor(next.xp) > levelFor(progress.xp);
+    chime(earnedStar || levelUp ? 'star' : 'finish');
+    setProgress(next);
     document.dispatchEvent(new CustomEvent('roundend', { detail: { placeId, result } }));
     let message = `Đúng ${STAR_THRESHOLD}/${ROUND_SIZE} câu để nhận Sao.`;
     if (hadStar) message = 'Bạn vẫn giữ Sao của Địa điểm này.';
@@ -203,6 +224,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
         </div>` : ''}
         <p>${modeTitle(mode)}</p>
         <h3 tabindex="-1">Kết quả lượt chơi</h3>
+        ${reward(progress.xp, next.xp)}
         <p class="score"><strong>${result.correct}/${round.length}</strong> câu đúng</p>
         <p>${hadStar ? '<span aria-hidden="true">⭐</span> ' : ''}${message}</p>
       </div>
@@ -223,7 +245,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
       }).join('')}
       </ol>`;
     focusScreen();
-    if (earnedStar) celebrate(pane.querySelector('.game-star'), true);
+    if (levelUp || earnedStar) celebrate(pane.querySelector('.prize'), true);
   }
 
   function yourPick(q, pick) {
@@ -253,7 +275,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
     }
 
     const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'replay') say(round[index].word.word);
+    if (act === 'replay' || act === 'slow') playWord(act === 'slow');
     if (act === 'skip') answer('');
     if (act === 'next') {
       stopSpeaking();
@@ -268,7 +290,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (pane.hidden || !isPanelOpen() || !/^[1-4]$/.test(e.key)) return;
+    if ($('room').open || pane.hidden || !isPanelOpen() || !/^[1-4]$/.test(e.key)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest('#radio')) return;
     const k = Number(e.key) - 1;
     if (pane.querySelector(`[data-pick="${k}"]:not(:disabled)`)) {
@@ -278,7 +300,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
   });
 
   $('reset-progress').addEventListener('click', () => {
-    if (confirm('Xoá mọi Sao và chơi lại từ đầu?')) setProgress(resetProgress());
+    if (confirm('Xoá mọi Sao và XP, đưa cấp độ về 1? Các từ đã nhớ vẫn được giữ.')) setProgress(resetProgress());
   });
   document.addEventListener('progresschange', renderStars);
   renderStars();

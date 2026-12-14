@@ -132,12 +132,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .listen-label, .has-voice .read-label, .has-voice .listen-text { display: none; }
 .has-voice .listen-label { display: inline; }
 .listen-text { font-size: 1.45rem; overflow-wrap: anywhere; }
+.q-listen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .q-listen .speak {
-  width: auto; grid-auto-flow: column;
+  width: auto; grid-auto-flow: column; gap: 7px;
   min-height: 44px; border-radius: 10px; padding: 8px 14px;
-  background: #fff; color: var(--game-ink); font-size: 0.9rem; font-weight: 650;
+  background: #fff; color: var(--game-ink); font-size: 0.9rem; font-weight: 800;
 }
-.q-listen .speak span { margin-right: 4px; font-size: 1.1rem; }
+.q-listen .speak.active { background: #175dc1; color: white; }
+.q-listen .audio-warning:empty { display: none; }
+.q-listen .audio-warning { flex-basis: 100%; }
+.game-prompt.no-audio .listen-label { display: none; }
+.game-prompt.no-audio :is(.read-label, .listen-text) { display: inline; }
 .options { margin: 12px 0; }
 .options button {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font-weight: 750;

@@ -1,0 +1,193 @@
+/* Cú Bơ and the saved level */
+.buddy { display: block; width: 54px; flex: none; filter: drop-shadow(0 3px 0 #0c3f6722); }
+.player-level { display: flex; align-items: center; gap: 9px; }
+.player-level > span { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 3px 8px; }
+.player-level strong { font-weight: 950; font-size: 1rem; }
+.player-level small { font-weight: 800; font-size: .78rem; color: var(--muted); }
+.player-level progress { grid-column: 1/-1; width: 100%; height: 7px; border: 0; background: #dce7f3; border-radius: 8px; overflow: hidden; appearance: none; }
+.player-level progress::-webkit-progress-bar { background: #dce7f3; }
+.player-level progress::-webkit-progress-value { background: #13b998; border-radius: 8px; }
+.player-level progress::-moz-progress-bar { background: #13b998; }
+#menu .player-level { margin: 0 4px 10px; }
+#menu .player-level > span { flex: 1; }
+#menu .player-level small { justify-self: end; }
+#menu .buddy { width: 44px; }
+#panel header { padding-block: 9px; }
+#panel .player-level { flex: none; }
+#panel .feedback { display: flow-root; }
+.feedback .buddy { float: left; margin: 0 12px 3px 0; width: 48px; }
+.prize {
+  display: flex; justify-content: center; gap: 12px; align-items: center;
+  position: relative; width: fit-content; margin: 8px auto; max-width: 100%;
+}
+.prize .celebration { right: 50%; }
+.prize > div { display: grid; text-align: left; font-weight: 800; font-size: .96rem; }
+.prize strong { font-size: 1.5rem; font-weight: 950; }
+.treasure { width: 86px; flex: none; overflow: visible; filter: drop-shadow(0 5px 0 #893c1e1a); }
+.treasure .lid { transform-origin: 50px 54px; transform: translateY(-9px) scaleY(.65); }
+.treasure .coin { transform-origin: 50px 26px; transform: translateY(-10px); }
+.level-up > div { padding: 4px 14px; color: #754205; border-radius: 14px; background: #ffdf71; box-shadow: 0 3px #eba529; }
+
+.day-toggle, #room-close {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+  background: #f3f8fd; border: 1px solid #cddde9; color: #194e83;
+  border-radius: 14px; box-shadow: 0 3px #d9e6f1;
+}
+.day-toggle:hover, #room-close:hover { background: #dfedfd; }
+#map-tools .day-toggle { border-radius: 50%; background: var(--surface); box-shadow: 0 4px 12px #153d7030; }
+
+/* Outside, then inside. The room can be opened during the entrance animation. */
+#room-open {
+  position: absolute; right: 3%; top: 0; width: 34%; height: 100%;
+  background: transparent; border: none; padding: 0; border-radius: 16px;
+}
+#panel #room-open:focus-visible { outline-offset: -4px; }
+#room-thumb { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 5px #1d406133); }
+#room-open > span {
+  display: flex; align-items: center; gap: 7px; position: absolute; right: 2%; bottom: 8%;
+  border-radius: 12px; padding: 7px 11px; background: #173861; color: white;
+  font-size: .88rem; font-weight: 850; border: 2px solid white; box-shadow: 0 3px 6px #12284640;
+}
+#room-open .icon { width: 16px; height: 16px; }
+#room-open:hover > span { background: #155dcc; }
+.lesson-banner .landscape { opacity: 0; }
+#room {
+  width: min(876px, 96vw); max-width: none; max-height: 96dvh;
+  padding: 0; border-radius: 24px; border: 1px solid var(--line); background: #fff;
+  color: var(--ink); box-shadow: 0 18px 70px #0a1d4b55;
+}
+#room::backdrop { background: #0a1a39aa; backdrop-filter: blur(5px); }
+.room-bar, .room-tip { display: flex; align-items: center; padding: 12px 20px; gap: 12px; }
+.room-bar h2 { margin: 0 auto 0 0; font-weight: 950; font-size: clamp(1.1rem, 4vw, 1.5rem); }
+#room-close { font-size: 1.7rem; font-weight: 800; line-height: 1; }
+#room-scene {
+  position: relative; width: min(100%, 108dvh); margin: 0 auto;
+  background: radial-gradient(ellipse at bottom, #b6dbfc, #e9f8ff);
+}
+#room-photo { display: block; width: 100%; height: auto; }
+#room-scene button {
+  position: absolute; translate: -50% -100%; width: 44px; height: 44px; padding: 0;
+  background: transparent; border: 0; font-size: 1rem; font-weight: 950; color: white;
+}
+#room-scene button::before {
+  content: ''; position: absolute; z-index: -1; inset: 4px; background: #1864d4;
+  border: 3px solid white; border-radius: 50% 50% 4px 50%; rotate: 45deg; box-shadow: 0 3px 7px #04234d7a;
+}
+#room-scene button:is(:hover,[aria-pressed=true]) { color: #593808; }
+#room-scene button:is(:hover,[aria-pressed=true])::before { background: #ffdc51; }
+.room-tip { justify-content: center; font-weight: 700; min-height: 84px; }
+#room-word strong { color: #175aba; font-size: 1.3rem; font-weight: 950; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lesson-banner .landscape { animation: outside 1.65s ease-out; }
+  #room-thumb { animation: inside 1.8s ease-out; transition: scale 200ms ease; }
+  #room-open:hover #room-thumb { scale: 1.04; }
+  .buddy .eyes { transform-origin: 50px 38px; animation: blink 4.6s infinite; }
+  .feedback .happy { animation: bounce-owl .55s ease-out; }
+  .feedback .oops { animation: tilt-owl .62s ease-out; }
+  #room[open] { animation: inside-dialog .27s ease-out; }
+  #room-scene button[aria-pressed=true] { animation: stamp .38s ease-out; }
+  .treasure { animation: rattle .55s ease-in-out; }
+  .treasure .lid { animation: open-lid .48s .48s cubic-bezier(.25,.95,.45,1.4) backwards; }
+  .treasure .coin { animation: prize-rise .62s .54s cubic-bezier(.22,.86,.36,1.35) backwards; }
+  .prize > div { animation: arrive .3s .72s backwards; }
+  .level-up > div { animation: stamp .55s .74s backwards; }
+}
+@keyframes outside { 0%, 72% { opacity: 1; } 100% { opacity: 0; transform: translateY(18px); } }
+@keyframes inside { 0%, 69% { opacity: 0; transform: translateY(16px) scale(.82); } 100% { opacity: 1; } }
+@keyframes inside-dialog { from { opacity: .25; transform: translateY(20px) scale(.94); } }
+@keyframes blink { 0%, 92%, 98%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.06); } }
+@keyframes bounce-owl { 30% { transform: translateY(-12px) rotate(-10deg); } 65% { transform: rotate(9deg); } }
+@keyframes tilt-owl { 30%, 62% { transform: rotate(-15deg); } }
+@keyframes rattle { 20%,60% { transform: rotate(-7deg); } 40%,80% { transform: rotate(7deg); } }
+@keyframes open-lid { from { transform: none; } }
+@keyframes prize-rise { from { opacity: 0; transform: translateY(34px) scale(.2); } }
+
+/* Night sky, deep blue paper and warm reading lights. */
+.night {
+  --surface: #213358; --ink: #eff5ff; --muted: #bed1ef; --line: #415680; --accent: #82cfff;
+  background: #131e40;
+}
+.night #panel {
+  --ink: #eff5ff; --line: #374d76; --muted: #bdd2ee; --green: #71ebc4; --blue: #8dc4ff;
+  --game-tint: #263f67; --game-edge: #506e99; --game-ink: #e0efff;
+  background: radial-gradient(#23375b 1px, transparent 1.25px) center / 20px 20px, #101c37;
+}
+.night #menu, .night #room, .night #panel header, .night .sheet, .night .talk-bubble,
+.night .game-modes button, .night .options button, .night .game-review li, .night .game-secondary,
+.night #spell-input, .night #radio-player {
+  color: var(--ink); background: var(--surface); border-color: var(--line); box-shadow: 0 3px #0c1531;
+}
+.night #menu h1, .night #radio, .night #walk-toggle, .night #map-tools .day-toggle { color: var(--ink); }
+.night #radio-toggle, .night #map-tools .day-toggle { border-color: var(--line); }
+.night #panel #radio-toggle, .night .day-toggle, .night #room-close, .night #panel-close {
+  color: #ffdd86; background: #304770; border-color: var(--line); box-shadow: 0 3px #0d1e41;
+}
+.night #panel-close, .night #panel #radio-toggle { color: #d2eaff; }
+.night .radio-cover, .night #play, .night #reset-progress:hover, .night .radio-controls button:hover { color: #153d70; }
+.night .lesson-banner, .night #room-scene {
+  background: radial-gradient(1.5px 1.5px at 75% 32%, #ffe7a9, transparent) 0 0 / 67px 53px,
+    linear-gradient(115deg, #243d6b, #314c86 60%, #805f95);
+  box-shadow: 0 3px #455583;
+}
+.night .lesson-location, .night #panel-star.has-star, .night .lesson-location .icon { color: #ffdc89; }
+.night .landscape { filter: brightness(.78) hue-rotate(14deg); }
+.night #unit-list > * { color: #dae8ff; background: #21375f; box-shadow: 0 2px #142440; border-color: #6786bd; }
+.night #unit-list :is([aria-pressed=true], strong), .night [aria-current] .word-number { background: #ffda78; color: #44310b; border-color: #ffda78; }
+.night .tabs [aria-selected=true], .night #meaning, .night #room-word strong { color: #94caff; }
+.night .word-tools > span, .night .word-number, .night .word-line .speak, .night .speak:hover,
+.night .example, .night #word-list button:hover, .night .options kbd, .night .practice .game-blank, .night .game-blank,
+.night .game-mode-icon, .night .q-listen .speak { background: #314b76; color: #dbeaff; }
+.night .example mark { background: linear-gradient(transparent 60%, #9f6220 60%); }
+.night #word-list [aria-current], .night .side-b .talk-bubble, .night .game-modes button:hover,
+.night .options button:not(:disabled,.right,.wrong):hover { background: #304b79; color: white; border-color: #6795db; }
+.night .game-result.earned-star { color: #ffeaac; background: radial-gradient(ellipse at 50% 0%, #694f39, #24345a); }
+.night .definition, .night .talk-text [data-meaning] { color: #ffeaac; }
+.night .talk-text [aria-expanded=true] { background: #1256bf; color: white; }
+.night .review-status.ok { color: #86efbd; }
+.night .review-status.bad { color: #ffb2b2; }
+.night .feedback.ok { background: #154840; color: #beffe1; }
+.night .feedback.bad { background: #5b2c46; color: #ffe3e8; }
+.night #quality { color-scheme: dark; }
+.night #walk-toggle[aria-pressed=true] { background: #185aac; }
+.night .feedback .ipa { color: inherit; }
+.night .options button.right, .night #spell-input.right { color: #caffdb; background: #125744; border-color: #33ca8b; }
+.night .options button.wrong, .night #spell-input.wrong { color: #ffdee0; background: #763951; border-color: #ef8589; }
+
+@media (max-width: 1130px) {
+  #panel-star span { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  #panel header { gap: 8px; }
+}
+@media (max-width: 965px) {
+  #panel-close span { display: none; }
+  #panel-close { padding: 0; }
+  .player-level > span { grid-template-columns: auto; gap: 0; }
+  .player-level progress { display: none; }
+  .player-level .buddy { width: 44px; }
+}
+@media (max-width: 700px) {
+  #menu .player-level { display: none; }
+  #panel .player-level { gap: 5px; }
+  #panel .player-level strong { font-size: .88rem; }
+  #panel .player-level small { font-size: .72rem; }
+  #room-open { width: 42%; right: 0; }
+  #room-open > span { bottom: 4px; right: 6%; font-size: .73rem; padding: 4px 7px; gap: 4px; }
+  #room-thumb { object-position: center 35%; }
+  #room-scene button { font-size: .85rem; }
+  #room-scene button::before { inset: 8px; border-width: 2px; }
+  .room-tip, .room-bar { padding: 10px; gap: 8px; }
+  .room-tip { font-size: .92rem; }
+  .room-tip .buddy { width: 42px; }
+  .feedback .buddy { width: 40px; margin-right: 8px; }
+  .prize { gap: 6px; }
+  .treasure { width: 68px; }
+}
+@media (max-width: 400px) {
+  #panel-star { margin-right: 0; }
+  .player-level .buddy { width: 38px; }
+  #panel header { gap: 5px; }
+  #unit-title { max-width: 57%; }
+  #map-tools { gap: 6px; }
+  #map-tools #radio-toggle { padding: 0; }
+  #map-tools #radio-toggle :is(span, .equalizer) { display: none; }
+}

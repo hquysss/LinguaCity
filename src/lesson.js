@@ -1,5 +1,6 @@
 import { $, esc, icon } from './dom.js';
 import { celebrate, revealText } from './effects.js';
+import { owl } from './buddy.js';
 import { markWords } from './learning.js';
 
 const illustrations = import.meta.glob('./vocab/*.webp', { eager: true, import: 'default', query: '?url' });
@@ -179,7 +180,7 @@ export function renderGrammar(unit, chime) {
     const answer = esc(unit.choices[unit.answer]);
     const feedback = pane.querySelector('.feedback');
     feedback.className = `feedback ${correct ? 'ok' : 'bad'}`;
-    feedback.innerHTML = `<strong>${correct ? '✓ Chính xác!' : `Đáp án đúng là “${answer}”.`}</strong> ${esc(unit.why)}`;
+    feedback.innerHTML = `${owl(correct ? 'happy' : 'oops')}<strong>${correct ? '✓ Chính xác!' : `Đáp án đúng là “${answer}”.`}</strong> ${esc(unit.why)}`;
     feedback.scrollIntoView({ block: 'nearest' });
     if (correct) celebrate(feedback);
   };

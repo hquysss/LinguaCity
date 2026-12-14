@@ -31,7 +31,6 @@
   padding: 14px var(--gutter);
   background: white; box-shadow: 0 2px 0 #1738610d;
 }
-.lesson-logo { width: clamp(122px, 13vw, 164px); height: auto; }
 #panel-star, #panel-close, .learn, .learn li {
   display: flex; align-items: center; justify-content: center;
   font-weight: 850; white-space: nowrap;
@@ -356,7 +355,6 @@
 }
 @media (max-width: 370px) {
   #panel { --gutter: 9px; }
-  .lesson-logo { width: 108px; }
   .learn li, .tabs [role=tab] { font-size: .74rem; }
   #unit-title { max-width: 64%; }
   .landscape { width: 68%; }

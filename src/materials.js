@@ -3,6 +3,35 @@
 // screen-space bump, so it needs no UVs and works on scaled unit boxes and instanced meshes alike.
 // One shader program for all of them (same onBeforeCompile source); parameters are per-material uniforms.
 import * as THREE from 'three';
+import { MAP } from './places.js';
+
+// The lamps don't move. Bake their falloff once, then light the pavement, kerbs
+// and passing models with one world-space lookup instead of ten point lights.
+const streetLight = { value: null };
+const streetPower = { value: 0 };
+const streetScale = { value: new THREE.Vector2(1 / MAP.width, 1 / MAP.depth) };
+
+export function bakeStreetLights(lamps) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(256, 256);
+  ctx.scale(512 / MAP.width, 512 / MAP.depth);
+  const radius = 3.5;
+  for (const [x, , z] of lamps) {
+    const pool = ctx.createRadialGradient(x, z, 0, x, z, radius);
+    pool.addColorStop(0, '#fff');
+    pool.addColorStop(.3, '#ffffffb0');
+    pool.addColorStop(.67, '#ffffff32');
+    pool.addColorStop(1, '#ffffff00');
+    ctx.fillStyle = pool;
+    ctx.fillRect(x - radius, z - radius, 2 * radius, 2 * radius);
+  }
+  streetLight.value?.dispose();
+  streetLight.value = new THREE.CanvasTexture(canvas);
+  streetLight.value.flipY = false;
+  return on => { streetPower.value = on ? 1 : 0; };
+}
 
 // Patterns drawn by the shader on top of the noise.
 export const PATTERN = { none: 0, tiles: 1, pavers: 2, bricks: 3, planks: 4 };
@@ -26,6 +55,9 @@ const NOISE = /* glsl */ `
 varying vec3 vLcPos;
 uniform vec4 uLc; // x: colour variation, y: bump strength, z: noise scale, w: pattern
 uniform sampler2D uPaperGrain;
+uniform sampler2D uStreetLight;
+uniform vec2 uStreetScale;
+uniform float uStreetPower;
 float lcNoise(vec3 p) {
   // Project onto two axes so grain also varies on vertical and horizontal faces.
   return texture2D(uPaperGrain, (p.xz + p.y * vec2(0.37, 0.81)) / 64.0).r;
@@ -79,6 +111,9 @@ export class MatteMaterial extends THREE.MeshStandardMaterial {
   }
   onBeforeCompile(shader) {
     shader.uniforms.uPaperGrain = { value: grain };
+    shader.uniforms.uStreetLight = streetLight;
+    shader.uniforms.uStreetScale = streetScale;
+    shader.uniforms.uStreetPower = streetPower;
     shader.uniforms.uLc = { value: this.lc };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vLcPos;')
@@ -90,6 +125,12 @@ export class MatteMaterial extends THREE.MeshStandardMaterial {
         float lcMacro = lcNoise(vLcPos * 0.18);
         float lcG = lcGroove(vLcPos, uLc.w);
         diffuseColor.rgb *= (1.0 + uLc.x * (lcN - 0.5) * 2.0) * (1.0 + uLc.x * (lcMacro - 0.5)) * mix(0.72, 1.0, lcG);`)
+      .replace('#include <lights_fragment_end>', /* glsl */ `#include <lights_fragment_end>
+        if (uStreetPower > 0.0) {
+          float pool = texture2D(uStreetLight, vLcPos.xz * uStreetScale + 0.5).a;
+          float heightFade = 1.0 - smoothstep(0.3, 3.1, vLcPos.y);
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.85, 1.05, 0.36) * pool * heightFade;
+        }`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
         // lcG already uses screen derivatives for antialiasing. Differentiating
         // it again for the bump normal is undefined and can speckle narrow joints.

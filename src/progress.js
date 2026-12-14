@@ -5,14 +5,17 @@ import { resetProgress } from './learning.js';
 const KEY = 'lingua-city.progress';
 function load() {
   try {
-    const stars = JSON.parse(localStorage.getItem(KEY))?.stars;
-    if (Array.isArray(stars)) return { stars: stars.filter((id) => PLACES.some((p) => p.id === id)) };
+    const { stars, xp } = JSON.parse(localStorage.getItem(KEY)) ?? {};
+    if (Array.isArray(stars)) return {
+      stars: stars.filter((id) => PLACES.some((p) => p.id === id)),
+      xp: Number.isSafeInteger(xp) && xp >= 0 ? xp : 0,
+    };
   } catch {}
   return resetProgress();
 }
 let progress = load();
 
-/** Current progress { stars: placeId[] }. Listen for `progresschange` on document for updates. */
+/** Current progress { stars: placeId[], xp: number }. Listen for `progresschange` on document for updates. */
 export const getProgress = () => progress;
 
 /** Save new progress and dispatch `progresschange`. */
