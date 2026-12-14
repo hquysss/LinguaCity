@@ -23,24 +23,14 @@
   .melody i { animation: float-note 2.2s ease-in-out infinite alternate; }
   .melody i:nth-child(even) { animation-delay: -1.5s; }
   .melody i:nth-child(3n) { animation-delay: -.7s; }
-  #place-list button .place-icon, #word-list li, .tabs button, .speak {
+  #place-list button .place-icon, #word-list button, .tabs button, .speak {
     transition: transform 180ms, background-color 180ms, box-shadow 180ms;
   }
   #place-list button:is(:hover, :focus-visible) .place-icon { transform: rotate(-9deg) scale(1.12); }
-  #word-list li:is(:hover, :focus-within) {
-    transform: translateY(-3px); box-shadow: 0 5px var(--tint), 0 8px 18px #1b457113;
-  }
-  #panel.open header::after {
-    content: ""; position: absolute; bottom: -3px; left: 0; right: 0; height: 3px;
-    background: linear-gradient(90deg, transparent 35%, #fff, transparent 65%);
-    box-shadow: 0 0 14px var(--place-color);
-    animation: glint 780ms ease-out both;
-  }
-  #panel.open #panel-icon { animation: pop-in 500ms ease-out; }
-  #word-list li, .talk-line { animation: arrive 350ms ease-out backwards; }
-  #word-list li:nth-child(n+3), .talk-line:nth-child(n+2) { animation-delay: 60ms; }
-  #word-list li:nth-child(n+5), .talk-line:nth-child(n+3) { animation-delay: 120ms; }
-  #word-list li:nth-child(n+7), .talk-line:nth-child(n+4) { animation-delay: 180ms; }
+  .talk-line { animation: arrive 350ms ease-out backwards; }
+  .talk-line:nth-child(n+2) { animation-delay: 60ms; }
+  .talk-line:nth-child(n+3) { animation-delay: 120ms; }
+  .talk-line:nth-child(n+4) { animation-delay: 180ms; }
   .speak.active, .talk-line.speaking .speak {
     border-radius: 50%; background: var(--tint); animation: listen 820ms ease-out infinite;
   }
@@ -50,14 +40,6 @@
 @keyframes float-note {
   from { transform: translateY(-.2em) rotate(6deg); }
   to { transform: translateY(.24em) rotate(-6deg); }
-}
-@keyframes glint {
-  from { transform: scaleX(0); opacity: 1; }
-  to { transform: scaleX(1); opacity: 0; }
-}
-@keyframes pop-in {
-  0% { transform: scale(.6) rotate(-20deg); }
-  65% { transform: scale(1.15) rotate(8deg); }
 }
 @keyframes arrive {
   from { opacity: .25; transform: translateY(12px); }
@@ -73,6 +55,8 @@
   position: absolute; top: 12px; right: max(14%, 88px); width: 0; height: 0;
   pointer-events: none; z-index: 1;
 }
+#remember .celebration { right: 50%; top: 0; }
+.word-card > .celebration { right: 50%; top: 40%; }
 .game-star .celebration { right: 50%; top: 50%; }
 .celebration i { position: absolute; }
 .celebration .paper { width: 8px; height: 14px; border-radius: 2px; }

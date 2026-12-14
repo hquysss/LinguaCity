@@ -7,6 +7,7 @@ const chimes = {
   park: [76, 79, 83, 81],
   library: [69, 64],
   cafe: [64, 67, 74],
+  remember: [79, 84],
   wrong: [62, 57],
   finish: [64, 67, 72],
   star: [60, 64, 67, 72, 76, 79],

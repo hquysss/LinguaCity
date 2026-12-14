@@ -44,3 +44,18 @@ export function celebrate(target, confetti = false) {
   }
   Promise.allSettled(animations).then(() => burst.remove());
 }
+
+// Text changes immediately, even if the learner moves on before the animation ends.
+export function revealText(element, direction = 0) {
+  if (prefersReducedMotion()) return;
+  for (const run of element.getAnimations()) {
+    if (run.id === 'reveal-text') run.cancel();
+  }
+  const from = direction
+    ? `translateX(${direction * 32}px) rotate(${direction * 1.2}deg)`
+    : 'perspective(400px) translateY(6px) rotateX(-44deg)';
+  element.animate([
+    { transform: from, opacity: .15 },
+    { transform: 'none', opacity: 1 },
+  ], { id: 'reveal-text', duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)' });
+}

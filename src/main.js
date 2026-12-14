@@ -1,3 +1,5 @@
+import { revealText } from './effects.js';
+import { renderWords, renderGrammar } from './lesson.js';
 import { UNITS } from './units.js';
 import { PLACES, placeFromSearch } from './places.js';
 import { parseDialogueCsv, parseVocabCsv } from './learning.js';
@@ -6,7 +8,7 @@ import { setupLearnBar } from './learnbar.js';
 import { setupDialogue } from './dialogue.js';
 import { setupRadio } from './radio.js';
 import { getProgress } from './progress.js';
-import { $, esc, prefersReducedMotion } from './dom.js';
+import { $, esc, icon, prefersReducedMotion } from './dom.js';
 
 const vocabulary = loadCsv('vocab.csv', 'File từ vựng', parseVocabCsv);
 const dialogues = loadCsv('dialogues.csv', 'File hội thoại', parseDialogueCsv);
@@ -19,7 +21,6 @@ const map = $('map');
 const isPanelOpen = () => panel.classList.contains('open');
 let linkedPlace = placeFromSearch(location.search);
 
-let currentWords = [];
 let lastTrigger = null;
 let currentPlaceId = null;
 
@@ -108,8 +109,9 @@ const minigame = setupMinigame({
   stopSpeaking,
   isPanelOpen,
 });
+const say = (text, role, button) => enVoice && speak(text, role, button);
 const dialogue = setupDialogue({
-  say: (text, role, button) => enVoice && speak(text, role, button),
+  say,
   sayAll: (items, onLine) => enVoice && speakAll(items, onLine),
   stopSpeaking,
 });
@@ -118,7 +120,7 @@ const learnBar = setupLearnBar({ isPanelOpen });
 // Header Sao of the open Place (story 20).
 function renderPanelStar() {
   const has = getProgress().stars.includes(currentPlaceId);
-  $('panel-star').textContent = has ? '⭐ Đã đạt Sao' : '☆ Chưa có Sao';
+  $('panel-star').innerHTML = `${icon('star')} <span>${has ? 'Đã đạt Sao' : 'Chưa có Sao'}</span>`;
   $('panel-star').classList.toggle('has-star', has);
 }
 document.addEventListener('progresschange', renderPanelStar);
@@ -136,7 +138,7 @@ function showPanel(id, trigger, words, talk) {
   const place = PLACES.find((p) => p.id === id);
   currentPlaceId = id;
   lastTrigger = trigger;
-  $('panel-icon').textContent = place.icon;
+  $('landmark').setAttribute('href', `${import.meta.env.BASE_URL}lesson.svg#${id}`);
   $('panel-name').textContent = place.name;
   $('panel-topic').textContent = place.topic;
   renderPanelStar();
@@ -144,15 +146,21 @@ function showPanel(id, trigger, words, talk) {
   const units = UNITS.filter(u => u.place === id);
   const listUnits = $('unit-list');
   listUnits.innerHTML = units.map(u => {
-    const title = `<span lang="en">Unit ${u.id} · ${esc(u.title)}</span>`;
-    return units.length === 1 ? `<strong>${title}</strong>` : `<button type="button" data-unit="${u.id}">${title}</button>`;
+    const title = `<span lang="en">Unit ${u.id}</span>`;
+    return units.length === 1 ? `<strong>${title}</strong>` : `<button type="button" data-unit="${u.id}" title="${esc(u.title)}" aria-label="Unit ${u.id} · ${esc(u.title)}">${title}</button>`;
   }).join('');
   function selectUnit(unit) {
+    $('unit-title').textContent = unit.title;
+    if (isPanelOpen()) revealText($('unit-title'));
     for (const button of listUnits.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', Number(button.dataset.unit) === unit.id);
     }
     const matches = row => row.unit === undefined || row.unit === unit.id;
-    renderUnit(id, unit, words.filter(matches), talk.filter(matches));
+    const unitWords = words.filter(matches);
+    renderWords(unit, unitWords, { say, stopSpeaking, chime: radio.chime });
+    renderGrammar(unit, radio.chime);
+    dialogue.open(talk.filter(matches), unitWords);
+    minigame.open(id, unitWords);
   }
   listUnits.onclick = event => {
     const button = event.target.closest('button[aria-pressed="false"]');
@@ -167,43 +175,8 @@ function showPanel(id, trigger, words, talk) {
   city?.setLearningOpen(true);
   learnBar.open(id);
   panel.setAttribute('aria-hidden', 'false');
-  $('panel-close').focus();
+  $('unit-title').focus({ preventScroll: true });
   map.inert = true;
-}
-
-function renderUnit(id, unit, words, talk) {
-  const practice = $('practice');
-  practice.innerHTML = `
-    <strong>${esc(unit.grammar)}</strong>
-    <p lang="en">${esc(unit.question)}</p>
-    <div lang="en">${unit.choices.map((choice, i) =>
-      `<button type="button" data-choice="${i}" aria-pressed="false">${esc(choice)}</button>`).join('')}</div>
-    <p role="status"></p>
-    <p><b>Luyện nói / viết</b> · ${esc(unit.task)}</p>`;
-  practice.onclick = event => {
-    const pick = event.target.closest('button');
-    if (!pick) return;
-    for (const button of practice.querySelectorAll('button')) button.setAttribute('aria-pressed', button === pick);
-    const correct = Number(pick.dataset.choice) === unit.answer;
-    practice.querySelector('[role="status"]').textContent =
-      (correct ? 'Chính xác! ' : 'Đáp án đúng là “' + unit.choices[unit.answer] + '”. ') + unit.why;
-  };
-  currentWords = words;
-  $('word-list').innerHTML = words.length
-    ? words.map((w, i) => `
-      <li>
-        <div class="word-line">
-          <strong lang="en">${esc(w.word)}</strong>
-          <span class="ipa">${esc(w.ipa)}</span>
-          <button type="button" class="speak" data-i="${i}" data-what="word" aria-label="Nghe từ ${esc(w.word)}">🔊</button>
-        </div>
-        <p class="meaning">${esc(w.meaning)}</p>
-        <p class="example"><span lang="en">${esc(w.example)}</span>
-          <button type="button" class="speak" data-i="${i}" data-what="example" aria-label="Nghe câu ví dụ">🔊</button></p>
-      </li>`).join('')
-    : '<li class="empty">Địa điểm này chưa có Từ.</li>';
-  dialogue.open(talk, words);
-  minigame.open(id, words);
 }
 
 function closePanel() {
@@ -242,12 +215,6 @@ panel.addEventListener('keydown', (e) => {
 $('panel-close').addEventListener('click', closePanel);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !radio.isOpen()) closePanel();
-});
-$('word-list').addEventListener('click', (e) => {
-  const btn = e.target.closest('.speak');
-  if (!btn || !enVoice) return;
-  const w = currentWords[btn.dataset.i];
-  speak(btn.dataset.what === 'word' ? w.word : w.example, 0, btn);
 });
 
 // --- Load vocabulary and dialogues (both CSV files the team edits)
