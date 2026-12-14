@@ -4,7 +4,7 @@
 }
 #welcome #radio[hidden] { display: none; }
 #walk-ui { display: contents; }
-#panel #radio { order: 1; }
+#panel #radio { flex: none; }
 #radio { color: #153d70; }
 #radio-toggle {
   display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -93,10 +93,6 @@
 @keyframes pulse-bar { to { transform: scaleY(.32); } }
 @keyframes spin-disc { to { transform: rotate(360deg); } }
 
-@media (max-width: 960px) {
-  #panel #radio { order: 0; margin-left: auto; }
-  #panel #panel-close { margin-left: 0; }
-}
 @media (max-width: 700px) {
   #welcome #radio, #map-tools { top: 12px; right: 12px; }
   #panel #radio-player, #radio-player { inset: 66px 12px auto auto; max-height: calc(100dvh - 78px); }

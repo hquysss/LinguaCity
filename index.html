@@ -76,32 +76,52 @@
       <div id="map-tools"><div id="walk-ui"></div></div>
     </div>
 
-    <aside id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-name" aria-hidden="true">
+    <aside id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-name unit-title" aria-hidden="true">
       <header>
-        <span id="panel-icon" aria-hidden="true"></span>
-        <div>
-          <h2 id="panel-name"></h2>
-          <p id="panel-topic"></p>
-          <p id="panel-star"></p>
-        </div>
+        <img class="lesson-logo" src="/lingua-city.svg" alt="Lingua City" width="154" height="32" />
+        <ol id="learn-bar" class="learn" aria-label="Chu trình L.E.A.R.N"></ol>
+        <div id="panel-star"></div>
         <button id="panel-close" type="button" aria-label="Đóng và về bản đồ">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 12H4M11 5l-7 7 7 7"/>
-          </svg>
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#back"/></svg>
           <span>Bản đồ</span>
         </button>
-        <ol id="learn-bar" class="learn" aria-label="Chu trình L.E.A.R.N"></ol>
       </header>
-      <div id="unit-list" aria-label="Bài học Tiếng Anh 11" role="group"></div>
-      <div id="panel-tabs" class="tabs" role="tablist">
-        <button id="tab-words" type="button" role="tab" aria-controls="pane-words" aria-selected="true">Từ vựng</button>
-        <button id="tab-talk" type="button" role="tab" aria-controls="pane-talk" aria-selected="false" tabindex="-1">Hội thoại</button>
-        <button id="tab-game" type="button" role="tab" aria-controls="pane-game" aria-selected="false" tabindex="-1">Minigame</button>
+      <div class="lesson-banner">
+        <svg class="landscape" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" viewBox="0 0 520 170">
+          <use href="/lesson.svg#sky"/>
+          <use class="balloon" href="/lesson.svg#airship"/>
+          <use id="landmark"/>
+          <use href="/lesson.svg#street"/>
+          <use class="bus" href="/lesson.svg#bus"/>
+        </svg>
+        <div class="lesson-location">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#pin"/></svg>
+          <span id="panel-name" lang="en"></span>
+          <span id="panel-topic"></span>
+        </div>
+        <h2 id="unit-title" lang="en" tabindex="-1"></h2>
+        <div id="unit-list" aria-label="Bài học Tiếng Anh 11" role="group"></div>
       </div>
-      <section id="pane-words" role="tabpanel" aria-labelledby="tab-words">
-        <div id="practice"></div>
-        <ul id="word-list"></ul>
-      </section>
+      <div id="panel-tabs" class="tabs" role="tablist" aria-label="Nội dung bài học">
+        <button id="tab-words" type="button" role="tab" aria-controls="pane-words" aria-selected="true">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#book"/></svg>
+          Từ vựng
+        </button>
+        <button id="tab-grammar" type="button" role="tab" aria-controls="pane-grammar" aria-selected="false" tabindex="-1">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#pencil"/></svg>
+          Ngữ pháp
+        </button>
+        <button id="tab-talk" type="button" role="tab" aria-controls="pane-talk" aria-selected="false" tabindex="-1">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#talk"/></svg>
+          Hội thoại
+        </button>
+        <button id="tab-game" type="button" role="tab" aria-controls="pane-game" aria-selected="false" tabindex="-1">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/icons.svg#game"/></svg>
+          Minigame
+        </button>
+      </div>
+      <section id="pane-words" role="tabpanel" aria-labelledby="tab-words"></section>
+      <section id="pane-grammar" role="tabpanel" aria-labelledby="tab-grammar" hidden></section>
       <section id="pane-talk" role="tabpanel" aria-labelledby="tab-talk" hidden></section>
       <section id="pane-game" role="tabpanel" aria-labelledby="tab-game" hidden></section>
     </aside>

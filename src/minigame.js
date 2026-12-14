@@ -3,14 +3,21 @@ import { celebrate } from './effects.js';
 import { PLACES } from './places.js';
 import { availableRoundModes, isCorrect, makeRound, scoreRound, recordRound, resetProgress, ROUND_SIZE, STAR_THRESHOLD } from './learning.js';
 import { getProgress, setProgress } from './progress.js';
-import { $, esc } from './dom.js';
+import { $, esc, icon } from './dom.js';
 
 const MODES = {
-  mixed: { title: 'Lượt kết hợp', description: 'Nghe từ và điền từ vào câu.', icon: '✦' },
-  listen: { title: 'Nghe và chọn nghĩa', description: 'Chọn nghĩa tiếng Việt của từ.', icon: '♪' },
-  fill: { title: 'Điền từ vào câu', description: 'Chọn từ tiếng Anh hợp với ngữ cảnh.', icon: 'Aa' },
-  spell: { title: 'Nghe và gõ từ', description: 'Gõ lại từ tiếng Anh cho đúng chính tả.', icon: '⌨' },
+  mixed: { title: 'Lượt kết hợp', description: 'Chọn nghĩa và điền từ vào câu.', icon: 'mix' },
+  listen: { title: 'Nghe và chọn nghĩa', readTitle: 'Đọc và chọn nghĩa', description: 'Chọn nghĩa tiếng Việt của từ.', icon: 'sound' },
+  fill: { title: 'Điền từ vào câu', description: 'Chọn từ tiếng Anh hợp với ngữ cảnh.', icon: 'pencil' },
+  spell: { title: 'Nghe và gõ từ', readTitle: 'Gõ từ theo nghĩa', description: 'Viết đúng chính tả từ tiếng Anh.', icon: 'keyboard' },
 };
+
+function modeTitle(id) {
+  const { title, readTitle } = MODES[id];
+  return readTitle
+    ? `<span class="listen-label">${title}</span><span class="read-label">${readTitle}</span>`
+    : title;
+}
 
 // "9 chữ cái" or, for a multi-word Word, "2 từ · 9 chữ cái".
 function letterHint(word) {
@@ -37,14 +44,15 @@ function revealAnswer(q) {
 
 /** Wire the learning tabs and return open(placeId, words) for the active Place. */
 export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
-  const tabs = [$('tab-words'), $('tab-talk'), $('tab-game')];
+  const tabs = [...$('panel-tabs').querySelectorAll('[role=tab]')];
   const panel = $('panel');
   const pane = $('pane-game');
   let placeId, words = [], modes = [], mode, round = [], picks = [], index = 0;
 
-  function focusScreen() {
-    pane.querySelector('h3').focus({ preventScroll: true });
-    panel.scrollTop = 0;
+  function focusScreen(target = pane.querySelector('h3')) {
+    target.focus({ preventScroll: true });
+    // Let the banner scroll out of view when the answers need more room.
+    $('panel-tabs').scrollIntoView({ block: 'start' });
   }
 
   function selectTab(tab) {
@@ -55,7 +63,10 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
       $(t.getAttribute('aria-controls')).hidden = !on;
     }
     stopSpeaking();
-    if (tab === $('tab-game') && !round.length) renderStart();
+    if (tab === $('tab-game')) {
+      if (!round.length) renderStart();
+      else return $('panel-tabs').scrollIntoView({ block: 'start' });
+    }
     panel.scrollTop = 0;
   }
   for (const t of tabs) t.addEventListener('click', () => selectTab(t));
@@ -64,20 +75,21 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
     if (!step) return;
     e.preventDefault();
     const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
-    next.focus();
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
     selectTab(next);
   });
 
   function renderStart() {
     round = [];
     pane.innerHTML = `
-      <h3 tabindex="-1">Chọn Lượt chơi</h3>
+      <h3 tabindex="-1">Chọn kiểu chơi</h3>
       ${modes.length ? `
         <p class="game-intro">${ROUND_SIZE} câu mỗi lượt · Đúng ${STAR_THRESHOLD}/${ROUND_SIZE} để nhận Sao</p>
         <ul class="game-modes">${modes.map((id) => `
           <li><button type="button" data-mode="${id}">
-            <span class="game-mode-icon" aria-hidden="true">${MODES[id].icon}</span>
-            <span><strong>${MODES[id].title}</strong><small>${MODES[id].description}</small></span>
+            <span class="game-mode-icon" aria-hidden="true">${icon(MODES[id].icon)}</span>
+            <span><strong>${modeTitle(id)}</strong><small>${MODES[id].description}</small></span>
             <span class="game-mode-arrow" aria-hidden="true">›</span>
           </button></li>`).join('')}
         </ul>
@@ -112,7 +124,7 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
       return `<span class="${state}"></span>`;
     });
     return `
-      <div class="game-meta"><span>${MODES[mode].title}</span><span>Câu ${index + 1}/${round.length}</span></div>
+      <div class="game-meta"><span>${modeTitle(mode)}</span><span>Câu ${index + 1}/${round.length}</span></div>
       <div class="game-track" aria-hidden="true">${segments.join('')}</div>`;
   }
 
@@ -133,10 +145,9 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
           spellcheck="false" enterkeyhint="done" aria-label="Gõ từ tiếng Anh" placeholder="Gõ từ tiếng Anh…">
         <button type="submit" class="primary">Kiểm tra</button>
       </form>
-      <button type="button" class="game-skip" data-act="skip">Chịu, xem đáp án</button>
+      <button type="button" class="game-skip" data-act="skip">Bỏ qua và xem đáp án</button>
       <p class="feedback" role="status"></p>`;
-    panel.scrollTop = 0;
-    $('spell-input').focus({ preventScroll: true });
+    focusScreen($('spell-input'));
     say(q.word.word);
   }
 
@@ -169,7 +180,8 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
     next.dataset.act = 'next';
     next.textContent = picks.length < round.length ? 'Câu tiếp' : 'Xem kết quả';
     pane.append(next);
-    next.focus();
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
     if (right) celebrate(feedback);
   }
 
@@ -189,8 +201,8 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
         ${earnedStar ? `<div class="game-star" aria-hidden="true">
           <span class="game-star-medal">★</span>
         </div>` : ''}
-        <p>${MODES[mode].title}</p>
-        <h3 tabindex="-1">Kết quả Lượt chơi</h3>
+        <p>${modeTitle(mode)}</p>
+        <h3 tabindex="-1">Kết quả lượt chơi</h3>
         <p class="score"><strong>${result.correct}/${round.length}</strong> câu đúng</p>
         <p>${hadStar ? '<span aria-hidden="true">⭐</span> ' : ''}${message}</p>
       </div>
@@ -199,14 +211,16 @@ export function setupMinigame({ say, stopSpeaking, isPanelOpen, chime }) {
         <button type="button" class="game-secondary" data-act="modes">Đổi kiểu chơi</button>
       </div>
       <h4 class="game-review-title">Xem lại đáp án</h4>
-      <ol class="game-review">${round.map((q, i) => `
-        <li>
-          <div class="review-status ${picks[i] === q.answer ? 'ok' : 'bad'}">
-            Câu ${i + 1} · ${picks[i] === q.answer ? 'Đúng' : 'Chưa đúng'}
+      <ol class="game-review">${round.map((q, i) => {
+        const right = isCorrect(q, picks[i]);
+        return `<li>
+          <div class="review-status ${right ? 'ok' : 'bad'}">
+            Câu ${i + 1} · ${right ? 'Đúng' : 'Chưa đúng'}
           </div>
           <div>${revealAnswer(q)}</div>
-          ${isCorrect(q, picks[i]) ? '' : yourPick(q, picks[i])}
-        </li>`).join('')}
+          ${right ? '' : yourPick(q, picks[i])}
+        </li>`;
+      }).join('')}
       </ol>`;
     focusScreen();
     if (earnedStar) celebrate(pane.querySelector('.game-star'), true);
